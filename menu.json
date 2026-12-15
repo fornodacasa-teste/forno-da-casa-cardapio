@@ -1,0 +1,816 @@
+{
+  "loja": {
+    "nome": "Forno da Casa",
+    "slogan": "Sabor fit e tradição de forno — faça seu pedido online",
+    "endereco": "Rua Desembargador Tristão de Alencar - Aldeota, Fortaleza",
+    "horario": "Qui a seg, 17h30 às 22h (fechado ter e qua)",
+    "whatsapp": "5585996702596"
+  },
+  "categorias": [
+    {
+      "id": "combos",
+      "nome": "COMBOS ESPECIAIS"
+    },
+    {
+      "id": "pizza-grande",
+      "nome": "PIZZA GRANDE"
+    },
+    {
+      "id": "pizza-media",
+      "nome": "PIZZA MÉDIA"
+    },
+    {
+      "id": "calzone",
+      "nome": "CALZONE"
+    },
+    {
+      "id": "bebidas",
+      "nome": "BEBIDAS"
+    },
+    {
+      "id": "sopas",
+      "nome": "SOPAS (Kook Fit)"
+    }
+  ],
+  "grupos": [
+    {
+      "id": "bordas-grande",
+      "nome": "Borda recheada",
+      "min": 0,
+      "max": 1,
+      "opcoes": [
+        {
+          "nome": "Sem Borda",
+          "preco": 0
+        },
+        {
+          "nome": "Catupiry",
+          "preco": 9.99
+        },
+        {
+          "nome": "Cheddar",
+          "preco": 9.99
+        },
+        {
+          "nome": "Chocolate",
+          "preco": 9.99
+        },
+        {
+          "nome": "Brigadeiro",
+          "preco": 9.99
+        },
+        {
+          "nome": "Doce de Leite",
+          "preco": 9.99
+        },
+        {
+          "nome": "Goiabada",
+          "preco": 9.99
+        },
+        {
+          "nome": "Cream Cheese",
+          "preco": 11.99
+        },
+        {
+          "nome": "Gorgonzola",
+          "preco": 12.99
+        },
+        {
+          "nome": "Calabresa",
+          "preco": 12.99
+        },
+        {
+          "nome": "Bacon",
+          "preco": 12.99
+        }
+      ]
+    },
+    {
+      "id": "bordas-media",
+      "nome": "Borda recheada",
+      "min": 0,
+      "max": 1,
+      "opcoes": [
+        {
+          "nome": "Sem Borda",
+          "preco": 0
+        },
+        {
+          "nome": "Catupiry",
+          "preco": 7.99
+        },
+        {
+          "nome": "Cheddar",
+          "preco": 7.99
+        },
+        {
+          "nome": "Chocolate",
+          "preco": 7.99
+        },
+        {
+          "nome": "Brigadeiro",
+          "preco": 7.99
+        },
+        {
+          "nome": "Doce de Leite",
+          "preco": 7.99
+        },
+        {
+          "nome": "Goiabada",
+          "preco": 7.99
+        },
+        {
+          "nome": "Cream Cheese",
+          "preco": 9.99
+        },
+        {
+          "nome": "Gorgonzola",
+          "preco": 10.99
+        },
+        {
+          "nome": "Calabresa",
+          "preco": 10.99
+        },
+        {
+          "nome": "Bacon",
+          "preco": 10.99
+        }
+      ]
+    },
+    {
+      "id": "bebidas-adicional",
+      "nome": "Bebidas",
+      "min": 0,
+      "max": 5,
+      "opcoes": [
+        {
+          "nome": "Guaraná Antarctica 1L",
+          "preco": 8.99
+        },
+        {
+          "nome": "Guaraná Antarctica 1,5L",
+          "preco": 10.99
+        },
+        {
+          "nome": "Guaraná Antarctica 600ml",
+          "preco": 6.99
+        },
+        {
+          "nome": "Guaraná Antarctica Lata",
+          "preco": 4.99
+        },
+        {
+          "nome": "Coca-Cola 1L",
+          "preco": 9.99
+        },
+        {
+          "nome": "Coca-Cola 1,5L",
+          "preco": 11.99
+        },
+        {
+          "nome": "Coca-Cola 2L",
+          "preco": 13.99
+        },
+        {
+          "nome": "Coca-Cola 600ml",
+          "preco": 7.99
+        },
+        {
+          "nome": "Coca-Cola Lata",
+          "preco": 5.99
+        },
+        {
+          "nome": "Coca-Cola Zero Lata",
+          "preco": 5.99
+        },
+        {
+          "nome": "Fanta Laranja 1L",
+          "preco": 8.99
+        },
+        {
+          "nome": "Fanta Laranja Lata",
+          "preco": 4.99
+        },
+        {
+          "nome": "Sprite 1L",
+          "preco": 8.99
+        },
+        {
+          "nome": "Sprite Lata",
+          "preco": 4.99
+        },
+        {
+          "nome": "Água Mineral 500ml",
+          "preco": 2.99
+        },
+        {
+          "nome": "Água com Gás",
+          "preco": 3.49
+        },
+        {
+          "nome": "Suco de Laranja 500ml",
+          "preco": 7.99
+        },
+        {
+          "nome": "Suco de Maracujá 500ml",
+          "preco": 7.99
+        }
+      ]
+    },
+    {
+      "id": "sabores-combo",
+      "nome": "Sabores do combo",
+      "min": 1,
+      "max": 2,
+      "opcoes": [
+        {
+          "nome": "Calabresa",
+          "preco": 0
+        },
+        {
+          "nome": "Portuguesa",
+          "preco": 0
+        },
+        {
+          "nome": "Mussarela",
+          "preco": 0
+        },
+        {
+          "nome": "Mista",
+          "preco": 0
+        },
+        {
+          "nome": "Marguerita",
+          "preco": 0
+        },
+        {
+          "nome": "Bacon",
+          "preco": 0
+        },
+        {
+          "nome": "Frango",
+          "preco": 0
+        }
+      ]
+    },
+    {
+      "id": "sabor-doce",
+      "nome": "Pizza doce",
+      "min": 1,
+      "max": 1,
+      "opcoes": [
+        {
+          "nome": "Romeu e Julieta",
+          "preco": 0
+        },
+        {
+          "nome": "Brigadeiro",
+          "preco": 0
+        },
+        {
+          "nome": "M&M",
+          "preco": 0
+        }
+      ]
+    },
+    {
+      "id": "bebida-combo-guarana1l",
+      "nome": "Bebida do combo",
+      "min": 1,
+      "max": 1,
+      "opcoes": [
+        {
+          "nome": "Guaraná Antarctica 1L",
+          "preco": 0
+        }
+      ]
+    },
+    {
+      "id": "bebida-combo-guarana15",
+      "nome": "Bebida do combo",
+      "min": 1,
+      "max": 1,
+      "opcoes": [
+        {
+          "nome": "Guaraná Antarctica 1,5L",
+          "preco": 0
+        }
+      ]
+    },
+    {
+      "id": "bebida-combo-guarana600",
+      "nome": "Bebida do combo",
+      "min": 1,
+      "max": 1,
+      "opcoes": [
+        {
+          "nome": "Guaraná Antarctica 600ml",
+          "preco": 0
+        }
+      ]
+    },
+    {
+      "id": "sabor-calzone",
+      "nome": "Sabor do calzone",
+      "min": 1,
+      "max": 1,
+      "opcoes": [
+        {
+          "nome": "Mussarela",
+          "preco": 26.99
+        },
+        {
+          "nome": "Mista",
+          "preco": 27.49
+        },
+        {
+          "nome": "Calabresa",
+          "preco": 27.99
+        },
+        {
+          "nome": "Marguerita",
+          "preco": 27.99
+        },
+        {
+          "nome": "Portuguesa",
+          "preco": 28.99
+        },
+        {
+          "nome": "Frango",
+          "preco": 28.99
+        },
+        {
+          "nome": "Bacon",
+          "preco": 29.99
+        },
+        {
+          "nome": "4 Queijos",
+          "preco": 30.99
+        },
+        {
+          "nome": "Carne do Sol",
+          "preco": 31.99
+        }
+      ]
+    },
+    {
+      "id": "complementos-canja",
+      "nome": "Complementos",
+      "min": 0,
+      "max": 4,
+      "opcoes": [
+        {
+          "nome": "Pão ou Torradas",
+          "preco": 0
+        },
+        {
+          "nome": "Pimenta",
+          "preco": 0
+        },
+        {
+          "nome": "Limão",
+          "preco": 0
+        },
+        {
+          "nome": "Farofa",
+          "preco": 2.0
+        }
+      ]
+    }
+  ],
+  "itens": [
+    {
+      "id": "combo-dois-amores",
+      "categoria": "combos",
+      "nome": "COMBO DOIS AMORES",
+      "descricao": "Pizza grande salgada + doce, 2 sabores + Guaraná 1L + borda catupiry/cheddar grátis ter–qui.",
+      "preco": 54.99,
+      "img": "/static/img/meio-frangobacon-calabresa-requeijao-angulo1.jpg",
+      "disponivel": true,
+      "grupos": [
+        "sabores-combo",
+        "bebida-combo-guarana1l",
+        "bordas-grande"
+      ]
+    },
+    {
+      "id": "combo-familia",
+      "categoria": "combos",
+      "nome": "COMBO FAMÍLIA",
+      "descricao": "2 pizzas grandes + Guaraná Antarctica 1,5L. Sabores: Calabresa, Portuguesa, Mussarela, Mista, Marguerita, Bacon, Frango.",
+      "preco": 89.99,
+      "img": "/static/img/meio-frangobacon-calabresa-requeijao-angulo2.jpg",
+      "disponivel": true,
+      "grupos": [
+        "sabores-combo",
+        "bebida-combo-guarana15",
+        "bordas-grande"
+      ]
+    },
+    {
+      "id": "combo-individual",
+      "categoria": "combos",
+      "nome": "COMBO INDIVIDUAL",
+      "descricao": "Pizza média + Guaraná Antarctica 600ml.",
+      "preco": 30.99,
+      "img": "/static/img/meio-frangobacon-calabresa-requeijao-angulo1.jpg",
+      "disponivel": true,
+      "grupos": [
+        "sabores-combo",
+        "bebida-combo-guarana600"
+      ]
+    },
+    {
+      "id": "combo-noite-galera",
+      "categoria": "combos",
+      "nome": "COMBO NOITE DA GALERA",
+      "descricao": "3 pizzas grandes Calabresa, Frango e Portuguesa + Guaraná 1,5L.",
+      "preco": 119.99,
+      "img": "/static/img/galera-3-pizzas-calabresa-real.jpg",
+      "disponivel": true,
+      "grupos": [
+        "bebida-combo-guarana15",
+        "bordas-grande"
+      ]
+    },
+    {
+      "id": "combo-salgado-doce",
+      "categoria": "combos",
+      "nome": "COMBO SALGADO + DOCE",
+      "descricao": "Pizza grande salgada + pizza média doce + Guaraná 1L + borda grátis.",
+      "preco": 59.99,
+      "img": "/static/img/meio-carnedosol-cheddar-portuguesa-topo.jpg",
+      "disponivel": true,
+      "grupos": [
+        "sabores-combo",
+        "sabor-doce",
+        "bebida-combo-guarana1l",
+        "bordas-grande",
+        "bebidas-adicional"
+      ]
+    },
+    {
+      "id": "pizza-grande-guarana",
+      "categoria": "combos",
+      "nome": "PIZZA GRANDE + GUARANÁ",
+      "descricao": "Pizza grande 2 sabores + Guaraná Antarctica 1L.",
+      "preco": 40.99,
+      "img": "/static/img/meio-frangobacon-calabresa-requeijao-angulo2.jpg",
+      "disponivel": true,
+      "grupos": [
+        "sabores-combo",
+        "bebida-combo-guarana1l",
+        "bordas-grande"
+      ]
+    },
+    {
+      "id": "pizza-grande",
+      "categoria": "pizza-grande",
+      "nome": "PIZZA GRANDE — 8 fatias, até 2 sabores",
+      "descricao": "Preço = soma das duas metades.",
+      "preco": 35.98,
+      "img": "/static/img/meio-carnedosol-cheddar-portuguesa-topo.jpg",
+      "disponivel": true,
+      "grupos": [
+        "bordas-grande",
+        "bebidas-adicional"
+      ],
+      "meio_a_meio": {
+        "sabores": [
+          {
+            "nome": "Calabresa",
+            "preco_metade": 19.49
+          },
+          {
+            "nome": "Calabresa Catupiry",
+            "preco_metade": 21.49
+          },
+          {
+            "nome": "Calabresa Cheddar",
+            "preco_metade": 21.49
+          },
+          {
+            "nome": "Calabresa Gorgonzola",
+            "preco_metade": 22.49
+          },
+          {
+            "nome": "Calabresa Especial",
+            "preco_metade": 22.99
+          },
+          {
+            "nome": "Portuguesa",
+            "preco_metade": 20.49
+          },
+          {
+            "nome": "Mussarela",
+            "preco_metade": 17.99
+          },
+          {
+            "nome": "Mista",
+            "preco_metade": 18.99
+          },
+          {
+            "nome": "Marguerita",
+            "preco_metade": 19.49
+          },
+          {
+            "nome": "Bacon",
+            "preco_metade": 20.99
+          },
+          {
+            "nome": "4 Queijos",
+            "preco_metade": 21.99
+          },
+          {
+            "nome": "Frango",
+            "preco_metade": 20.49
+          },
+          {
+            "nome": "Frango Catupiry",
+            "preco_metade": 22.49
+          },
+          {
+            "nome": "Frango Cheddar",
+            "preco_metade": 22.49
+          },
+          {
+            "nome": "Frango Gorgonzola",
+            "preco_metade": 23.49
+          },
+          {
+            "nome": "Frango Especial",
+            "preco_metade": 23.99
+          },
+          {
+            "nome": "Carne do Sol",
+            "preco_metade": 22.49
+          },
+          {
+            "nome": "Carne do Sol Catupiry",
+            "preco_metade": 24.49
+          },
+          {
+            "nome": "Carne do Sol Cheddar",
+            "preco_metade": 24.49
+          },
+          {
+            "nome": "Carne do Sol Gorgonzola",
+            "preco_metade": 25.49
+          },
+          {
+            "nome": "Carne do Sol Especial",
+            "preco_metade": 25.99
+          },
+          {
+            "nome": "Lombinho",
+            "preco_metade": 21.49
+          },
+          {
+            "nome": "Camarão",
+            "preco_metade": 23.0
+          },
+          {
+            "nome": "Camarão Catupiry",
+            "preco_metade": 25.0
+          },
+          {
+            "nome": "Camarão Cheddar",
+            "preco_metade": 25.0
+          },
+          {
+            "nome": "Camarão Gorgonzola",
+            "preco_metade": 26.0
+          },
+          {
+            "nome": "Camarão Especial",
+            "preco_metade": 26.5
+          },
+          {
+            "nome": "Siciliana",
+            "preco_metade": 21.99
+          },
+          {
+            "nome": "Peperoni",
+            "preco_metade": 23.99
+          },
+          {
+            "nome": "Romeu e Julieta",
+            "preco_metade": 19.99
+          },
+          {
+            "nome": "Brigadeiro",
+            "preco_metade": 19.99
+          },
+          {
+            "nome": "M&M",
+            "preco_metade": 21.99
+          }
+        ]
+      }
+    },
+    {
+      "id": "pizza-media",
+      "categoria": "pizza-media",
+      "nome": "PIZZA MÉDIA — 6 fatias, até 2 sabores",
+      "descricao": "Preço = soma das duas metades.",
+      "preco": 30.98,
+      "img": "/static/img/meio-carnedosol-cheddar-portuguesa-angulo.jpg",
+      "disponivel": true,
+      "grupos": [
+        "bordas-media",
+        "bebidas-adicional"
+      ],
+      "meio_a_meio": {
+        "sabores": [
+          {
+            "nome": "Mussarela",
+            "preco_metade": 15.49
+          },
+          {
+            "nome": "Mista",
+            "preco_metade": 16.49
+          },
+          {
+            "nome": "Calabresa",
+            "preco_metade": 16.99
+          },
+          {
+            "nome": "Marguerita",
+            "preco_metade": 16.99
+          },
+          {
+            "nome": "Portuguesa",
+            "preco_metade": 17.99
+          },
+          {
+            "nome": "Frango",
+            "preco_metade": 17.99
+          },
+          {
+            "nome": "Romeu e Julieta",
+            "preco_metade": 17.49
+          },
+          {
+            "nome": "Brigadeiro",
+            "preco_metade": 17.49
+          },
+          {
+            "nome": "Bacon",
+            "preco_metade": 18.49
+          },
+          {
+            "nome": "Calabresa Catupiry",
+            "preco_metade": 18.49
+          },
+          {
+            "nome": "Calabresa Cheddar",
+            "preco_metade": 18.49
+          },
+          {
+            "nome": "Lombinho",
+            "preco_metade": 18.99
+          },
+          {
+            "nome": "4 Queijos",
+            "preco_metade": 19.49
+          },
+          {
+            "nome": "Siciliana",
+            "preco_metade": 19.49
+          },
+          {
+            "nome": "Calabresa Gorgonzola",
+            "preco_metade": 19.49
+          },
+          {
+            "nome": "Calabresa Especial",
+            "preco_metade": 19.99
+          },
+          {
+            "nome": "Frango Catupiry",
+            "preco_metade": 19.99
+          },
+          {
+            "nome": "Frango Cheddar",
+            "preco_metade": 19.99
+          },
+          {
+            "nome": "Carne do Sol",
+            "preco_metade": 19.99
+          },
+          {
+            "nome": "Camarão",
+            "preco_metade": 20.5
+          },
+          {
+            "nome": "Frango Gorgonzola",
+            "preco_metade": 20.99
+          },
+          {
+            "nome": "Peperoni",
+            "preco_metade": 21.49
+          },
+          {
+            "nome": "Frango Especial",
+            "preco_metade": 21.49
+          },
+          {
+            "nome": "M&M",
+            "preco_metade": 21.99
+          },
+          {
+            "nome": "Carne do Sol Catupiry",
+            "preco_metade": 21.99
+          },
+          {
+            "nome": "Carne do Sol Cheddar",
+            "preco_metade": 21.99
+          },
+          {
+            "nome": "Camarão Catupiry",
+            "preco_metade": 22.5
+          },
+          {
+            "nome": "Camarão Cheddar",
+            "preco_metade": 22.5
+          },
+          {
+            "nome": "Carne do Sol Gorgonzola",
+            "preco_metade": 22.99
+          },
+          {
+            "nome": "Camarão Gorgonzola",
+            "preco_metade": 23.5
+          },
+          {
+            "nome": "Carne do Sol Especial",
+            "preco_metade": 23.49
+          },
+          {
+            "nome": "Camarão Especial",
+            "preco_metade": 24.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "calzone",
+      "categoria": "calzone",
+      "nome": "CALZONE",
+      "descricao": "Escolha 1 sabor e a borda.",
+      "preco": 0,
+      "img": "/static/img/calzone.png",
+      "disponivel": true,
+      "grupos": [
+        "sabor-calzone",
+        "bordas-grande",
+        "bebidas-adicional"
+      ]
+    },
+    {
+      "id": "bebidas",
+      "categoria": "bebidas",
+      "nome": "BEBIDAS",
+      "descricao": "Escolha até 5.",
+      "preco": 0,
+      "img": "/static/img/bebida-cajuina-sao-geraldo-1l.jpg",
+      "disponivel": true,
+      "grupos": [
+        "bebidas-adicional"
+      ]
+    },
+    {
+      "id": "canja-350",
+      "categoria": "sopas",
+      "nome": "Canja 350ml",
+      "descricao": "Kook Fit.",
+      "preco": 14.99,
+      "img": "/static/img/canja-cremosa-arroz.png",
+      "disponivel": true,
+      "grupos": [
+        "complementos-canja",
+        "bebidas-adicional"
+      ]
+    },
+    {
+      "id": "canja-500",
+      "categoria": "sopas",
+      "nome": "Canja 500ml",
+      "descricao": "Kook Fit.",
+      "preco": 17.9,
+      "img": "/static/img/canja-cremosa-arroz.png",
+      "disponivel": true,
+      "grupos": [
+        "complementos-canja",
+        "bebidas-adicional"
+      ]
+    }
+  ],
+  "config": {
+    "aberta": true,
+    "cupons": {
+      "BEMVINDO10": 10
+    },
+    "pontos_por_real": 1
+  }
+}

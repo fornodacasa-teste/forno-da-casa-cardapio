@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: forno-da-casa-cardapio
+    runtime: python
+    plan: free
+    buildCommand: "true"
+    startCommand: "python3 app.py"
+    envVars:
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: WHATSAPP_LOJA
+        value: "5585996702596"
+      - key: TAXA_ENTREGA
+        value: "0"
