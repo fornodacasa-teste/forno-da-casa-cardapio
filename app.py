@@ -11,6 +11,46 @@ from pathlib import Path
 
 BASE = Path(__file__).parent
 PORT = int(os.environ.get("PORT", "8000"))
+import base64 as _b64, urllib.request as _urlreq
+GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
+GITHUB_REPO = os.environ.get("GITHUB_REPO", "fornodacasa-teste/forno-da-casa-dados")
+
+def github_salvar(caminho_repo, conteudo_bytes, mensagem):
+    """Grava arquivo no repositório (persistente) quando há token configurado."""
+    if not GITHUB_TOKEN:
+        return False
+    try:
+        url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{caminho_repo}"
+        cab = {"Authorization": f"Bearer {GITHUB_TOKEN}",
+               "Accept": "application/vnd.github+json", "User-Agent": "forno-cardapio"}
+        sha = None
+        try:
+            req = _urlreq.Request(url, headers=cab)
+            with _urlreq.urlopen(req, timeout=20) as r:
+                sha = json.loads(r.read()).get("sha")
+        except Exception:
+            pass
+        corpo = {"message": mensagem,
+                 "content": _b64.b64encode(conteudo_bytes).decode()}
+        if sha:
+            corpo["sha"] = sha
+        req = _urlreq.Request(url, data=json.dumps(corpo).encode(),
+                              headers={**cab, "Content-Type": "application/json"},
+                              method="PUT")
+        with _urlreq.urlopen(req, timeout=30) as r:
+            return r.status in (200, 201)
+    except Exception:
+        return False
+
+def persistir_imagem_e_menu(nome_arq, conteudo_bytes):
+    github_salvar(f"static/img/{nome_arq}", conteudo_bytes, f"Imagem {nome_arq} pelo painel")
+
+def url_imagem_persistente(nome_arq):
+    if GITHUB_TOKEN:
+        return f"https://raw.githubusercontent.com/{GITHUB_REPO}/main/static/img/{nome_arq}"
+    return "/static/img/" + nome_arq
+
+
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "trocar123")
 WHATSAPP = os.environ.get("WHATSAPP_LOJA", "5585996702596")
 TAXA = float(os.environ.get("TAXA_ENTREGA", "0"))
@@ -18,7 +58,31 @@ TAXA = float(os.environ.get("TAXA_ENTREGA", "0"))
 def menu():
     return json.loads((BASE / "menu.json").read_text(encoding="utf-8"))
 
+def carregar_menu_persistente():
+    if not GITHUB_TOKEN:
+        return
+    try:
+        url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/menu.json"
+        cab = {"Authorization": f"Bearer {GITHUB_TOKEN}",
+               "Accept": "application/vnd.github.raw", "User-Agent": "forno-cardapio"}
+        req = _urlreq.Request(url, headers=cab)
+        with _urlreq.urlopen(req, timeout=20) as r:
+            dados = r.read()
+        json.loads(dados)
+        (BASE / "menu.json").write_bytes(dados)
+    except Exception:
+        pass
+
 def save_menu(m):
+    import threading
+    def _persistir():
+        try:
+            github_salvar("menu.json", json.dumps(m, ensure_ascii=False, indent=2).encode(),
+                          "Cardapio atualizado pelo painel")
+        except Exception:
+            pass
+    if GITHUB_TOKEN:
+        threading.Thread(target=_persistir, daemon=True).start()
     (BASE / "menu.json").write_text(json.dumps(m, ensure_ascii=False, indent=2), encoding="utf-8")
 
 def db():
@@ -650,13 +714,15 @@ class H(BaseHTTPRequestHandler):
                 nome_arq = os.path.basename(nome_arq_m.group(1).decode(errors="ignore"))
                 inicio = raw.find(b"\r\n\r\n", raw.find(b'filename='))
                 fim = raw.rfind(b"\r\n--")
+                conteudo_img = raw[inicio + 4:fim]
                 with open(os.path.join("static/img", nome_arq), "wb") as f:
-                    f.write(raw[inicio + 4:fim])
+                    f.write(conteudo_img)
                 m = menu()
                 for i in m["itens"]:
                     if i["id"] == pid.group(1).decode().strip():
-                        i["img"] = "/static/img/" + nome_arq
+                        i["img"] = url_imagem_persistente(nome_arq)
                 save_menu(m)
+                persistir_imagem_e_menu(nome_arq, conteudo_img)
             self.send_response(303)
             self.send_header("Location", "/admin?senha=" + ADMIN_PASSWORD + "&secao=produtos")
             self.end_headers()
@@ -679,7 +745,7 @@ class H(BaseHTTPRequestHandler):
                     nome_arq = os.path.basename(arquivo.group(1).decode(errors="ignore"))
                     with open(os.path.join("static/img", nome_arq), "wb") as f:
                         f.write(conteudo)
-                    form["img"] = ["/static/img/" + nome_arq]
+                    form["img"] = [url_imagem_persistente(nome_arq)]
                 elif campo != "imagem_arquivo":
                     form[campo] = [conteudo.decode(errors="ignore")]
             # reaproveita o salvamento abaixo injetando o form
@@ -854,4 +920,5 @@ class H(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     db().close()
     print(f"Cardápio em http://0.0.0.0:{PORT}  (admin: /admin?senha=...)")
+    carregar_menu_persistente()
     ThreadingHTTPServer(("0.0.0.0", PORT), H).serve_forever()
