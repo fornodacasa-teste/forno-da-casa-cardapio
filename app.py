@@ -39,7 +39,8 @@ def github_salvar(caminho_repo, conteudo_bytes, mensagem):
                               method="PUT")
         with _urlreq.urlopen(req, timeout=30) as r:
             return r.status in (200, 201)
-    except Exception:
+    except Exception as e:
+        print("github_salvar falhou:", caminho_repo, e, flush=True)
         return False
 
 def persistir_imagem_e_menu(nome_arq, conteudo_bytes):
@@ -79,8 +80,8 @@ def save_menu(m):
         try:
             github_salvar("menu.json", json.dumps(m, ensure_ascii=False, indent=2).encode(),
                           "Cardapio atualizado pelo painel")
-        except Exception:
-            pass
+        except Exception as e:
+            print("persistir menu falhou:", e, flush=True)
     if GITHUB_TOKEN:
         threading.Thread(target=_persistir, daemon=True).start()
     (BASE / "menu.json").write_text(json.dumps(m, ensure_ascii=False, indent=2), encoding="utf-8")
