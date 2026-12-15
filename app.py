@@ -700,8 +700,12 @@ class H(BaseHTTPRequestHandler):
                 inicio = raw.find(b"\r\n\r\n", raw.find(b'filename='))
                 fim = raw.rfind(b"\r\n--")
                 if inicio > 0 and fim > inicio:
+                    conteudo_g = raw[inicio + 4:fim]
                     with open(os.path.join("static/img", arquivo), "wb") as f:
-                        f.write(raw[inicio + 4:fim])
+                        f.write(conteudo_g)
+                    import threading
+                    threading.Thread(target=persistir_imagem_e_menu,
+                                     args=(arquivo, conteudo_g), daemon=True).start()
             self.send_response(303)
             self.send_header("Location", "/admin?senha=" + ADMIN_PASSWORD + "&secao=galeria")
             self.end_headers()
@@ -748,6 +752,9 @@ class H(BaseHTTPRequestHandler):
                     nome_arq = os.path.basename(arquivo.group(1).decode(errors="ignore"))
                     with open(os.path.join("static/img", nome_arq), "wb") as f:
                         f.write(conteudo)
+                    import threading
+                    threading.Thread(target=persistir_imagem_e_menu,
+                                     args=(nome_arq, conteudo), daemon=True).start()
                     form["img"] = [url_imagem_persistente(nome_arq)]
                 elif campo != "imagem_arquivo":
                     form[campo] = [conteudo.decode(errors="ignore")]
