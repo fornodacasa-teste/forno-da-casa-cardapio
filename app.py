@@ -387,62 +387,122 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
         <p><a href="/admin{q}&secao=pedidos">Ver pedidos</a> · <a href="/admin{q}&secao=novo">Lançar novo pedido</a> ·
         <a href="/">Abrir loja do cliente</a></p></div>"""
     elif secao == "produtos":
-        cats = {c["id"]: c["nome"] for c in m["categorias"]}
-        busca = ""
-        linhas_p = ""
-        for i in m["itens"]:
-            linhas_p += f"""<tr><td>
-            <form method="post" action="/admin/produto-imagem" enctype="multipart/form-data" title="Clique na imagem para trocar">
-            <input type="hidden" name="id" value="{i['id']}">
-            <label style="cursor:pointer;display:block">
-            {f'<img src="{i["imagem"]}" style="width:84px;height:64px;object-fit:cover;border-radius:8px">' if i.get("imagem") else '<span style="display:block;width:84px;height:64px;background:#eee;border-radius:8px;text-align:center;line-height:64px">sem foto</span>'}
-            <small style="color:#c0392b">Alterar</small>
-            <input type="file" name="imagem_arquivo" accept="image/*" style="display:none" onchange="this.form.submit()">
-            </label></form></td>
-            <td>{html.escape(cats.get(i['categoria'], i['categoria']))}</td>
-            <td><b>{html.escape(i['nome'])}</b><br><small>{html.escape(i.get('descricao',''))}</small></td>
-            <td>{brl(i['preco'])}</td><td>{'✅ ativo' if i['disponivel'] else '⏸️ pausado'}</td>
-            <td><details><summary>Editar</summary>
-            <form method="post" action="/admin/produto" enctype="multipart/form-data">
-            <input type="hidden" name="id" value="{i['id']}">
-            <label>Nome</label><input name="nome" value="{html.escape(i['nome'])}">
-            <label>Descrição</label><input name="descricao" value="{html.escape(i.get('descricao',''))}">
-            <label>Preço</label><input name="preco" value="{i['preco']}">
-            <label>Categoria</label><select name="categoria">{''.join(f'<option value="{c["id"]}" {"selected" if c["id"]==i["categoria"] else ""}>{html.escape(c["nome"])}</option>' for c in m['categorias'])}</select>
-            <label>Cód PDV (opcional)</label><input name="cod_pdv" value="{html.escape(i.get('cod_pdv',''))}">
-            <label>Disponibilidade venda</label><select name="disp_venda">
-            <option>Todos</option><option>Cardápio Digital</option><option>Compras no estabelecimento</option></select>
-            <label>Imagem do produto (banco de imagens)</label>
-            <select name="imagem"><option value="">Sem imagem</option>
-            {''.join(f'<option value="/static/img/{a}" {"selected" if i.get("imagem")=="/static/img/"+a else ""}>{a}</option>' for a in sorted(__import__("os").listdir("static/img")) if __import__("os").path.isdir("static/img"))}
-            </select>
-            <label>Ou enviar imagem direto do computador</label>
-            <input type="file" name="imagem_arquivo" accept="image/*">
-            {f'<img src="{i["imagem"]}" style="width:140px;border-radius:8px">' if i.get("imagem") else ""}
-            <label><input type="checkbox" name="disponivel" {'checked' if i['disponivel'] else ''}> Ativo no cardápio</label>
-            <label><input type="checkbox" name="entrega_gratis" {'checked' if i.get('entrega_gratis') else ''}> Produto gera entrega grátis</label>
-            <button>Salvar produto</button></form>
-            <form method="post" action="/admin/produto-duplicar">
-            <input type="hidden" name="id" value="{i['id']}"><button>Duplicar produto</button></form>
-            <form method="post" action="/admin/produto-excluir" onsubmit="return confirm('Excluir este produto?')">
-            <input type="hidden" name="id" value="{i['id']}"><button>Excluir</button></form>
-            </details></td></tr>"""
-        corpo = f"""<h2>Produtos</h2>
-        <div class="card"><details><summary><b>➕ Novo produto</b></summary>
-        <form method="post" action="/admin/produto" enctype="multipart/form-data">
-        <label>Nome</label><input name="nome" required>
-        <label>Descrição</label><input name="descricao">
-        <label>Preço</label><input name="preco" value="0">
+        import os
+        arquivos_img = sorted(os.listdir("static/img")) if os.path.isdir("static/img") else []
+        blocos = ""
+        for c in m["categorias"]:
+            itens_cat = [i for i in m["itens"] if i["categoria"] == c["id"]]
+            if not itens_cat:
+                continue
+            linhas = ""
+            for i in itens_cat:
+                grupos_html = ""
+                grupos_map = {g["id"]: g for g in m.get("grupos", [])}
+                for gid in i.get("grupos", []):
+                    g = grupos_map.get(gid, {"nome": gid, "opcoes": []})
+                    itens_g = "".join(
+                        f"""<div class="bd-adic"><span>{'🟢' if o.get('disponivel', True) else '⚪'} {html.escape(o['nome'])}</span>
+                        <span>Valor (R$) <b>{o['preco']:.2f}</b></span></div>"""
+                        for o in g.get("opcoes", []))
+                    grupos_html += f"""<div class="bd-grupo"><b>{html.escape(g['nome'])}</b>
+                    <small>mín. {g.get('min', 0)} / máx. {g.get('max', 1)}</small>{itens_g}</div>"""
+                linhas += f"""<div class="bd-prod" data-nome="{html.escape(i['nome'].lower())}">
+                <input type="checkbox">
+                <form method="post" action="/admin/disponibilidade" style="display:inline">
+                <input type="hidden" name="id" value="{i['id']}">
+                <button class="bd-toggle {'on' if i['disponivel'] else ''}" title="Ativo/Inativo" onclick="this.form.submit()"></button></form>
+                <details class="bd-edit"><summary title="Editar">✏️</summary>
+                <form method="post" action="/admin/produto" enctype="multipart/form-data">
+                <input type="hidden" name="id" value="{i['id']}">
+                <label>Nome</label><input name="nome" maxlength="250" value="{html.escape(i['nome'])}">
+                <label>Categoria</label><select name="categoria">{''.join(f'<option value="{cc["id"]}" {"selected" if cc["id"]==i["categoria"] else ""}>{html.escape(cc["nome"])}</option>' for cc in m['categorias'])}</select>
+                <label>Disponibilidade venda</label><select name="disp_venda"><option>Todos</option><option>Cardápio Digital</option><option>Compras no estabelecimento</option></select>
+                <label>Cód PDV (opcional)</label><input name="cod_pdv" value="{html.escape(i.get('cod_pdv',''))}">
+                <label>Valor Unitário (R$)</label><input name="preco" value="{i['preco']}">
+                <label>Descrição ou Ingredientes</label><textarea name="descricao" maxlength="500">{html.escape(i.get('descricao',''))}</textarea>
+                <label>Imagem do produto (banco de imagens)</label>
+                <select name="imagem"><option value="">Sem imagem</option>
+                {''.join(f'<option value="/static/img/{a}" {"selected" if i.get("imagem")=="/static/img/"+a else ""}>{a}</option>' for a in arquivos_img)}</select>
+                <label>Ou enviar imagem direto do computador</label>
+                <input type="file" name="imagem_arquivo" accept="image/*">
+                <label><input type="checkbox" name="disponivel" {'checked' if i['disponivel'] else ''}> Ativo</label>
+                <label><input type="checkbox" name="entrega_gratis" {'checked' if i.get('entrega_gratis') else ''}> Produto gera entrega grátis</label>
+                <button class="bd-salvar">Salvar</button></form>
+                <form method="post" action="/admin/produto-excluir" onsubmit="return confirm('Excluir este produto?')">
+                <input type="hidden" name="id" value="{i['id']}"><button>Excluir</button></form>
+                </details>
+                <form method="post" action="/admin/produto-duplicar" style="display:inline" title="Duplicar">
+                <input type="hidden" name="id" value="{i['id']}"><button class="bd-icone">⧉</button></form>
+                <details class="bd-nome"><summary><b>{html.escape(i['nome'])}</b> ▾</summary>
+                <small>{html.escape(i.get('descricao',''))}</small>{grupos_html or '<small>Sem adicionais.</small>'}</details>
+                <form method="post" action="/admin/produto-imagem" enctype="multipart/form-data" class="bd-thumb">
+                <input type="hidden" name="id" value="{i['id']}">
+                <label style="cursor:pointer">
+                {f'<img src="{i["imagem"]}">' if i.get("imagem") else '<span class="bd-semfoto">sem foto</span>'}
+                <small>Alterar</small>
+                <input type="file" name="imagem_arquivo" accept="image/*" style="display:none" onchange="this.form.submit()">
+                </label></form>
+                <form method="post" action="/admin/preco" class="bd-valor">
+                <input type="hidden" name="id" value="{i['id']}">
+                <label>Valor (R$)</label>
+                <input name="preco" value="{i['preco']:.2f}" onchange="this.form.submit()"></form>
+                <button class="bd-desconto" onclick="alert('Desconto entra na fase de promoções.')">Aplicar Desconto</button>
+                </div>"""
+            blocos += f"""<div class="bd-cat">
+            <div class="bd-cat-cab"><input type="checkbox">
+            <span class="bd-toggle {'on' if c.get('ativo', True) else ''}"></span>
+            <b>{html.escape(c['nome'].upper())}</b></div>{linhas}</div>"""
+        corpo = f"""<style>
+        .bd-topo{{display:flex;gap:8px;flex-wrap:wrap;align-items:center}}
+        .bd-topo h2{{flex:1;margin:0}}
+        .bd-btn{{background:#fff;border:1px solid #ccc;border-radius:6px;padding:8px 14px;cursor:pointer}}
+        .bd-novo{{background:#28a745;color:#fff;border:0;border-radius:6px;padding:8px 18px;cursor:pointer}}
+        .bd-fechar{{background:#dc3545;color:#fff;border:0;border-radius:6px;padding:8px 18px}}
+        .bd-abas{{margin:14px 0 0}} .bd-abas span{{padding:8px 16px;background:#fff;border:1px solid #ddd}}
+        .bd-abas .ativa{{background:#343a40;color:#fff}}
+        .bd-filtros{{background:#fff;border:1px solid #e3e3e3;border-radius:8px;padding:14px;margin:14px 0;display:flex;gap:12px;flex-wrap:wrap}}
+        .bd-filtros input,.bd-filtros select{{padding:8px;border:1px solid #ccc;border-radius:6px}}
+        .bd-cat{{background:#fff;border:1px solid #e3e3e3;border-radius:8px;margin-bottom:14px;overflow:hidden}}
+        .bd-cat-cab{{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid #eee;background:#fafafa}}
+        .bd-prod{{display:flex;gap:14px;align-items:center;padding:10px 16px;border-bottom:1px solid #f0f0f0;flex-wrap:wrap}}
+        .bd-toggle{{width:42px;height:22px;border-radius:12px;border:0;background:#ccc;position:relative;cursor:pointer;display:inline-block}}
+        .bd-toggle::after{{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff}}
+        .bd-toggle.on{{background:#28a745}} .bd-toggle.on::after{{left:23px}}
+        .bd-icone{{background:none;border:0;font-size:18px;cursor:pointer}}
+        .bd-nome{{flex:1;min-width:200px}} .bd-nome summary{{cursor:pointer;list-style:none}}
+        .bd-thumb{{text-align:center}} .bd-thumb img{{width:84px;height:60px;object-fit:cover;border-radius:6px;display:block}}
+        .bd-semfoto{{display:block;width:84px;height:60px;background:#eee;border-radius:6px;line-height:60px;color:#888}}
+        .bd-thumb small{{color:#007bff}}
+        .bd-valor input{{width:90px;padding:7px;border:1px solid #ccc;border-radius:6px}}
+        .bd-desconto{{background:#fff;border:1px solid #28a745;color:#28a745;border-radius:6px;padding:8px 12px;cursor:pointer}}
+        .bd-edit summary{{cursor:pointer;list-style:none}} .bd-edit form{{background:#f8f9fa;padding:12px;border-radius:8px;margin-top:8px}}
+        .bd-salvar{{background:#28a745;color:#fff;border:0;border-radius:6px;padding:9px 20px}}
+        .bd-grupo{{background:#f8f9fa;border-radius:8px;padding:10px;margin:8px 0}}
+        .bd-adic{{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee}}
+        </style>
+        <div class="bd-topo"><h2>Produtos</h2>
+        <details><summary class="bd-novo">Novo</summary>
+        <form method="post" action="/admin/produto" enctype="multipart/form-data" style="background:#fff;padding:14px;border-radius:8px">
+        <label>Nome</label><input name="nome" maxlength="250" required>
         <label>Categoria</label><select name="categoria">{''.join(f'<option value="{c["id"]}">{html.escape(c["nome"])}</option>' for c in m['categorias'])}</select>
-        <label>Imagem do produto (enviar direto)</label>
-        <input type="file" name="imagem_arquivo" accept="image/*">
-        <label><input type="checkbox" name="disponivel" checked> Ativo no cardápio</label>
-        <button>Cadastrar produto</button></form></details></div>
-        <div class="card"><input placeholder="🔍 Buscar produto" oninput="document.querySelectorAll('#tab-produtos tr[data-nome]').forEach(tr=>tr.style.display=tr.dataset.nome.includes(this.value.toLowerCase())?'':'none')">
-        <table id="tab-produtos"><tr><th>Imagem</th><th>Categoria</th><th>Produto</th><th>Preço</th><th>Estado</th><th></th></tr>
-        {linhas_p}</table></div>"""
-        # marca linhas para busca
-        corpo = corpo.replace("<tr><td>", '<tr data-nome=""><td>', 0)
+        <label>Valor Unitário (R$)</label><input name="preco" value="0">
+        <label>Descrição ou Ingredientes</label><textarea name="descricao" maxlength="500"></textarea>
+        <label>Imagem do produto (enviar direto)</label><input type="file" name="imagem_arquivo" accept="image/*">
+        <label><input type="checkbox" name="disponivel" checked> Ativo</label>
+        <button class="bd-salvar">Salvar</button></form></details>
+        <button class="bd-btn">Organizar Produtos</button>
+        <button class="bd-btn">Importar Cardápio</button>
+        <button class="bd-btn">Outros ▾</button>
+        <a href="/admin?senha={ADMIN_PASSWORD}"><button class="bd-fechar">Fechar</button></a></div>
+        <div class="bd-abas"><span class="ativa">Todos</span><span>Cardápio Digital</span><span>PDV</span>
+        <b style="margin-left:14px">{len(m['itens'])} Produtos</b></div>
+        <div class="bd-filtros">
+        <input placeholder="Nome do produto ou adicional" oninput="document.querySelectorAll('.bd-prod').forEach(el=>el.style.display=el.dataset.nome.includes(this.value.toLowerCase())?'':'none')">
+        <select><option>Todas as categorias</option>{''.join(f'<option>{html.escape(c["nome"])}</option>' for c in m['categorias'])}</select>
+        <select><option>Gera Entrega Grátis: Todos</option><option>Sim</option><option>Não</option></select>
+        </div>
+        {blocos}"""
+
     elif secao in ("horarios", "pagamentos", "promocoes", "pausas"):
         titulos = {"horarios": "Horários de Funcionamento", "pagamentos": "Formas de Pagamento",
                    "promocoes": "Promoções / Cupons", "pausas": "Pausas Programadas"}
