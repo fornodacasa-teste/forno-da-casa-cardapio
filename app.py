@@ -46,6 +46,12 @@ def github_salvar(caminho_repo, conteudo_bytes, mensagem):
 def persistir_imagem_e_menu(nome_arq, conteudo_bytes):
     github_salvar(f"static/img/{nome_arq}", conteudo_bytes, f"Imagem {nome_arq} pelo painel")
 
+def nome_arquivo_seguro(nome):
+    import re, unicodedata
+    nome = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode()
+    nome = re.sub(r"[^A-Za-z0-9._-]", "-", nome).strip("-")
+    return nome or "imagem.jpg"
+
 def url_imagem_persistente(nome_arq):
     if GITHUB_TOKEN:
         return f"https://raw.githubusercontent.com/{GITHUB_REPO}/main/static/img/{nome_arq}"
@@ -696,7 +702,7 @@ class H(BaseHTTPRequestHandler):
             os.makedirs("static/img", exist_ok=True)
             nome_arq = re.search(rb'filename="([^"]+)"', raw)
             if nome_arq:
-                arquivo = os.path.basename(nome_arq.group(1).decode(errors="ignore"))
+                arquivo = nome_arquivo_seguro(os.path.basename(nome_arq.group(1).decode(errors="ignore")))
                 inicio = raw.find(b"\r\n\r\n", raw.find(b'filename='))
                 fim = raw.rfind(b"\r\n--")
                 if inicio > 0 and fim > inicio:
@@ -716,7 +722,7 @@ class H(BaseHTTPRequestHandler):
             nome_arq_m = re.search(rb'filename="([^"]+)"', raw)
             if pid and nome_arq_m:
                 os.makedirs("static/img", exist_ok=True)
-                nome_arq = os.path.basename(nome_arq_m.group(1).decode(errors="ignore"))
+                nome_arq = nome_arquivo_seguro(os.path.basename(nome_arq_m.group(1).decode(errors="ignore")))
                 inicio = raw.find(b"\r\n\r\n", raw.find(b'filename='))
                 fim = raw.rfind(b"\r\n--")
                 conteudo_img = raw[inicio + 4:fim]
@@ -749,7 +755,7 @@ class H(BaseHTTPRequestHandler):
                 conteudo = parte[inicio + 4:].rstrip(b"\r\n")
                 if arquivo and arquivo.group(1):
                     os.makedirs("static/img", exist_ok=True)
-                    nome_arq = os.path.basename(arquivo.group(1).decode(errors="ignore"))
+                    nome_arq = nome_arquivo_seguro(os.path.basename(arquivo.group(1).decode(errors="ignore")))
                     with open(os.path.join("static/img", nome_arq), "wb") as f:
                         f.write(conteudo)
                     import threading
