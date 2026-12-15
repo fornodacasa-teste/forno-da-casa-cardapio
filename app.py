@@ -747,7 +747,19 @@ class H(BaseHTTPRequestHandler):
                         i["disponivel"] = not i["disponivel"]
                 save_menu(m)
             self.send_response(303)
-            self.send_header("Location", f"/admin?senha={ADMIN_PASSWORD}")
+            destino = {
+                "/admin/status": "pedidos", "/admin/produto": "produtos",
+                "/admin/produto-multipart": "produtos", "/admin/produto-excluir": "produtos",
+                "/admin/produto-duplicar": "produtos", "/admin/disponibilidade": "produtos",
+                "/admin/preco": "produtos", "/admin/categoria": "categorias",
+                "/admin/categoria-excluir": "categorias", "/admin/taxa": "taxas",
+                "/admin/taxa-excluir": "taxas", "/admin/imagem-excluir": "galeria",
+                "/admin/horarios": "horarios", "/admin/loja": "config",
+            }.get(path, "inicio")
+            referer = self.headers.get("Referer", "")
+            if "secao=" in referer:
+                destino = referer.split("secao=")[-1].split("&")[0] or destino
+            self.send_header("Location", f"/admin?senha={ADMIN_PASSWORD}&secao={destino}")
             return self.end_headers()
         return self.send_json({"erro": "404"}, 404)
 
