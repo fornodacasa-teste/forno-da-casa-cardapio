@@ -175,49 +175,122 @@ def pagina_loja(m):
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 <script>{JS}</script></body></html>"""
 
-def pagina_admin(pedidos, m):
-    linhas = ""
-    for p in pedidos:
-        itens = json.loads(p[6])
-        desc = "<br>".join(f"{i['qtd']}x {html.escape(i['nome'])} ({html.escape(', '.join(i['detalhes']))})" for i in itens)
-        linhas += f"""<tr><td>#{p[0]}<br><small>{p[1]}</small></td>
-        <td>{html.escape(p[2])}<br>{html.escape(p[3])}</td>
-        <td>{html.escape(p[4])}<br><small>{html.escape(p[5] or '')}</small></td>
-        <td>{desc}</td><td>{brl(p[7])}<br>{html.escape(p[8])}</td>
-        <td><b>{html.escape(p[9])}</b><br>
-        <form method="post" action="/admin/status">
-        <input type="hidden" name="id" value="{p[0]}">
-        <select name="status"><option>novo</option><option>aceito</option><option>preparando</option>
-        <option>saiu para entrega</option><option>pronto para retirada</option><option>entregue</option><option>cancelado</option></select>
-        <button>Salvar</button></form></td></tr>"""
+def pagina_admin(pedidos, m, secao="pedidos", senha=""):
     con = db()
     hoje = con.execute("SELECT COUNT(*),COALESCE(SUM(total),0) FROM pedidos WHERE date(criado)=date('now','localtime') AND status!='cancelado'").fetchone()
-    comandas = con.execute("SELECT mesa,COUNT(*),SUM(total) FROM pedidos WHERE tipo='mesa' AND status NOT IN ('entregue','cancelado') GROUP BY mesa").fetchall()
-    comandas_html = "".join(f"<tr><td>Mesa {html.escape(str(c[0]))}</td><td>{c[1]} pedido(s)</td><td>{brl(c[2])}</td></tr>" for c in comandas) or '<tr><td colspan="3">Nenhuma comanda aberta.</td></tr>'
     aberta = m.get("config", {}).get("aberta", True)
-    itens_menu = "".join(
-        f"""<tr><td>{html.escape(i['nome'])}</td><td>{brl(i['preco'])}</td>
-        <td>{'disponível' if i['disponivel'] else 'indisponível'}</td>
-        <td><form method="post" action="/admin/disponibilidade">
-        <input type="hidden" name="id" value="{i['id']}"><button>Alternar</button></form>
-        <form method="post" action="/admin/preco"><input type="hidden" name="id" value="{i['id']}">
-        <input name="preco" value="{i['preco']}" style="width:80px"><button>Preço</button></form></td></tr>"""
-        for i in m["itens"])
+    q = f"?senha={senha}"
+    def nav(id_, rotulo):
+        ativo = ' style="background:#c0392b;color:#fff"' if secao == id_ else ""
+        return f'<a href="/admin{q}&secao={id_}"{ativo}>{rotulo}</a>'
+    menu_html = "".join(nav(i, r) for i, r in [
+        ("pedidos", "📋 Pedidos"), ("novo", "➕ Novo pedido"), ("mesas", "🍽️ Mesas / Comandas"),
+        ("cardapio", "🍕 Cardápio"), ("relatorios", "📊 Relatórios"), ("config", "⚙️ Configurações")])
+
+    if secao == "novo":
+        opcoes = "".join(f'<option value="{i["id"]}" data-nome="{html.escape(i["nome"])}" data-preco="{i["preco"]}">{html.escape(i["nome"])} — {brl(i["preco"])}</option>'
+                         for i in m["itens"] if i["disponivel"])
+        corpo = f"""<h2>Novo pedido (balcão / telefone / mesa)</h2><div class="card">
+        <div id="pdv-itens"></div>
+        <label>Item</label><select id="pdv-item">{opcoes}</select>
+        <label>Quantidade</label><input id="pdv-qtd" type="number" value="1" min="1">
+        <label>Observação do item (sabor, borda...)</label><input id="pdv-obs" placeholder="Ex.: meio calabresa, borda catupiry">
+        <button type="button" onclick="pdvAdd()">Adicionar item</button>
+        <hr>
+        <label>Cliente</label><input id="pdv-cliente" placeholder="Nome do cliente">
+        <label>Telefone / WhatsApp</label><input id="pdv-tel" placeholder="85999999999">
+        <label>Tipo</label><select id="pdv-tipo"><option value="retirada">Retirada no balcão</option>
+        <option value="entrega">Entrega</option><option value="mesa">Mesa</option></select>
+        <label>Mesa (se for mesa)</label><input id="pdv-mesa" placeholder="Ex.: 5">
+        <label>Endereço (se for entrega)</label><input id="pdv-end">
+        <label>Pagamento</label><select id="pdv-pag"><option>Pix</option><option>Cartão</option><option>Dinheiro</option></select>
+        <p><b>Total: <span id="pdv-total">R$ 0,00</span></b></p>
+        <button type="button" onclick="pdvEnviar()">Lançar pedido</button>
+        <p id="pdv-msg"></p></div>
+        <script>
+        let PDV=[];
+        const brl=v=>v.toLocaleString('pt-BR',{{style:'currency',currency:'BRL'}});
+        function pdvRender(){{document.getElementById('pdv-itens').innerHTML=PDV.map((i,x)=>
+          `<p>${{i.qtd}}x ${{i.nome}} ${{i.detalhes.join(', ')}} — ${{brl(i.preco*i.qtd)}}
+           <button type="button" onclick="PDV.splice(${{x}},1);pdvRender()">remover</button></p>`).join('');
+          document.getElementById('pdv-total').textContent=brl(PDV.reduce((a,i)=>a+i.preco*i.qtd,0));}}
+        function pdvAdd(){{const s=document.getElementById('pdv-item');const o=s.options[s.selectedIndex];
+          const obs=document.getElementById('pdv-obs').value;
+          PDV.push({{nome:o.dataset.nome,preco:parseFloat(o.dataset.preco),
+            qtd:parseInt(document.getElementById('pdv-qtd').value)||1,detalhes:obs?[obs]:[]}});
+          document.getElementById('pdv-obs').value='';pdvRender();}}
+        async function pdvEnviar(){{if(!PDV.length){{alert('Adicione ao menos um item');return;}}
+          const r=await fetch('/api/pedidos',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+            body:JSON.stringify({{cliente:document.getElementById('pdv-cliente').value||'Balcão',
+              telefone:document.getElementById('pdv-tel').value||'00000000000',
+              tipo:document.getElementById('pdv-tipo').value,mesa:document.getElementById('pdv-mesa').value,
+              endereco:document.getElementById('pdv-end').value,pagamento:document.getElementById('pdv-pag').value,
+              itens:PDV}})}});
+          const d=await r.json();
+          document.getElementById('pdv-msg').innerHTML='Pedido #'+d.id+' lançado! <a href="/admin{q}&secao=pedidos">Ver nos pedidos</a>';
+          PDV=[];pdvRender();}}
+        </script>"""
+    elif secao == "mesas":
+        comandas = con.execute("SELECT mesa,COUNT(*),SUM(total) FROM pedidos WHERE tipo='mesa' AND status NOT IN ('entregue','cancelado') GROUP BY mesa").fetchall()
+        linhas = "".join(f"<tr><td>Mesa {html.escape(str(c[0]))}</td><td>{c[1]} pedido(s)</td><td>{brl(c[2])}</td></tr>" for c in comandas) or '<tr><td colspan="3">Nenhuma comanda aberta.</td></tr>'
+        corpo = f"""<h2>Mesas / Comandas abertas</h2><div class="card"><table>
+        <tr><th>Mesa</th><th>Pedidos</th><th>Total da comanda</th></tr>{linhas}</table>
+        <p><a href="/admin{q}&secao=novo">➕ Lançar pedido numa mesa</a></p></div>"""
+    elif secao == "cardapio":
+        itens_menu = "".join(
+            f"""<tr><td>{html.escape(i['nome'])}</td><td>{brl(i['preco'])}</td>
+            <td>{'disponível' if i['disponivel'] else 'indisponível'}</td>
+            <td><form method="post" action="/admin/disponibilidade">
+            <input type="hidden" name="id" value="{i['id']}"><button>Alternar</button></form>
+            <form method="post" action="/admin/preco"><input type="hidden" name="id" value="{i['id']}">
+            <input name="preco" value="{i['preco']}" style="width:80px"><button>Preço</button></form></td></tr>"""
+            for i in m["itens"])
+        corpo = f"""<h2>Cardápio — preços e disponibilidade</h2><div class="card"><table>
+        <tr><th>Item</th><th>Preço</th><th>Estado</th><th></th></tr>{itens_menu}</table></div>"""
+    elif secao == "relatorios":
+        ticket = (hoje[1] / hoje[0]) if hoje[0] else 0
+        por_tipo = con.execute("SELECT tipo,COUNT(*),SUM(total) FROM pedidos WHERE date(criado)=date('now','localtime') AND status!='cancelado' GROUP BY tipo").fetchall()
+        linhas = "".join(f"<tr><td>{html.escape(str(t[0]))}</td><td>{t[1]}</td><td>{brl(t[2])}</td></tr>" for t in por_tipo) or '<tr><td colspan="3">Sem pedidos hoje.</td></tr>'
+        corpo = f"""<h2>Relatórios — hoje</h2><div class="card">
+        <p>Pedidos: <b>{hoje[0]}</b> · Faturamento: <b>{brl(hoje[1])}</b> · Ticket médio: <b>{brl(ticket)}</b></p>
+        <table><tr><th>Tipo</th><th>Pedidos</th><th>Total</th></tr>{linhas}</table></div>"""
+    elif secao == "config":
+        cupons = ", ".join(f"{k} ({v}%)" for k, v in m.get("config", {}).get("cupons", {}).items()) or "nenhum"
+        corpo = f"""<h2>Configurações</h2><div class="card">
+        <p>Loja: <b>{'aberta' if aberta else 'fechada'}</b>
+        <form method="post" action="/admin/loja" style="display:inline"><button>{'Fechar loja' if aberta else 'Abrir loja'}</button></form></p>
+        <p>Horário: {html.escape(m['loja'].get('horario',''))}</p>
+        <p>WhatsApp da loja: {html.escape(m['loja'].get('whatsapp',''))}</p>
+        <p>Cupons ativos: {html.escape(cupons)}</p>
+        <p>Link da loja para o cliente: <a href="/">abrir cardápio</a></p></div>"""
+    else:
+        linhas = ""
+        for p in pedidos:
+            itens = json.loads(p[6])
+            desc = "<br>".join(f"{i['qtd']}x {html.escape(i['nome'])} ({html.escape(', '.join(i['detalhes']))})" for i in itens)
+            linhas += f"""<tr><td>#{p[0]}<br><small>{p[1]}</small></td>
+            <td>{html.escape(p[2])}<br>{html.escape(p[3])}</td>
+            <td>{html.escape(p[4])}<br><small>{html.escape(p[5] or '')}</small></td>
+            <td>{desc}</td><td>{brl(p[7])}<br>{html.escape(p[8])}</td>
+            <td><b>{html.escape(p[9])}</b><br>
+            <form method="post" action="/admin/status">
+            <input type="hidden" name="id" value="{p[0]}">
+            <select name="status"><option>novo</option><option>aceito</option><option>preparando</option>
+            <option>saiu para entrega</option><option>pronto para retirada</option><option>entregue</option><option>cancelado</option></select>
+            <button>Salvar</button></form></td></tr>"""
+        corpo = f"""<h2>Pedidos</h2><div class="card"><table>
+        <tr><th>#</th><th>Cliente</th><th>Tipo</th><th>Itens</th><th>Total/Pagto</th><th>Status</th></tr>
+        {linhas or '<tr><td colspan="6">Nenhum pedido ainda.</td></tr>'}</table></div>
+        <script>setTimeout(()=>location.reload(),30000)</script>"""
+
     return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin — {html.escape(m['loja']['nome'])}</title><style>{CSS}</style></head><body>
-<header><h1>Painel da loja</h1><p>Pedidos e disponibilidade</p></header>
-<div class="wrap"><div class="card"><b>Hoje:</b> {hoje[0]} pedido(s) · {brl(hoje[1])}
- · Loja {'aberta' if aberta else 'fechada'}
- <form method="post" action="/admin/loja" style="display:inline"><button>{'Fechar loja' if aberta else 'Abrir loja'}</button></form></div>
-<h2>Comandas abertas (mesas)</h2><div class="card"><table>
-<tr><th>Mesa</th><th>Pedidos</th><th>Total</th></tr>{comandas_html}</table></div>
-<h2>Pedidos</h2><div class="card"><table>
-<tr><th>#</th><th>Cliente</th><th>Tipo</th><th>Itens</th><th>Total/Pagto</th><th>Status</th></tr>
-{linhas or '<tr><td colspan="6">Nenhum pedido ainda.</td></tr>'}</table></div>
-<h2>Cardápio — disponibilidade</h2><div class="card"><table>
-<tr><th>Item</th><th>Preço</th><th>Estado</th><th></th></tr>{itens_menu}</table></div>
-</div></body></html>"""
+<title>Admin — {html.escape(m['loja']['nome'])}</title><style>{CSS}
+nav.admin{{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}}
+nav.admin a{{padding:8px 12px;border:1px solid #ddd;border-radius:20px;text-decoration:none;color:#333;background:#fff}}
+</style></head><body>
+<header><h1>Painel da loja</h1><p>Hoje: {hoje[0]} pedido(s) · {brl(hoje[1])} · Loja {'aberta' if aberta else 'fechada'}</p></header>
+<div class="wrap"><nav class="admin">{menu_html}</nav>{corpo}</div></body></html>"""
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
@@ -252,7 +325,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send_html("<h1>Acesso restrito</h1><p>Use /admin?senha=SUA_SENHA</p>", 401)
             con = db()
             pedidos = con.execute("SELECT id,criado,cliente,telefone,tipo,endereco,itens,total,pagamento,status FROM pedidos ORDER BY id DESC LIMIT 100").fetchall()
-            return self.send_html(pagina_admin(pedidos, menu()))
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            return self.send_html(pagina_admin(pedidos, menu(), qs.get("secao", ["pedidos"])[0], qs.get("senha", [""])[0]))
         if path.startswith("/pedido/"):
             try:
                 pid = int(path.split("/")[2])
