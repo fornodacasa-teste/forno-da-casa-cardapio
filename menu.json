@@ -9,27 +9,39 @@
   "categorias": [
     {
       "id": "combos",
-      "nome": "COMBOS ESPECIAIS"
+      "nome": "COMBOS ESPECIAIS",
+      "ativo": true,
+      "fator_pontuacao": null
     },
     {
       "id": "pizza-grande",
-      "nome": "PIZZA GRANDE"
+      "nome": "PIZZA GRANDE",
+      "ativo": true,
+      "fator_pontuacao": null
     },
     {
       "id": "pizza-media",
-      "nome": "PIZZA MÉDIA"
+      "nome": "PIZZA MÉDIA",
+      "ativo": true,
+      "fator_pontuacao": null
     },
     {
       "id": "calzone",
-      "nome": "CALZONE"
+      "nome": "CALZONE",
+      "ativo": true,
+      "fator_pontuacao": null
     },
     {
       "id": "bebidas",
-      "nome": "BEBIDAS"
+      "nome": "BEBIDAS",
+      "ativo": true,
+      "fator_pontuacao": null
     },
     {
       "id": "sopas",
-      "nome": "SOPAS (Kook Fit)"
+      "nome": "SOPAS (Kook Fit)",
+      "ativo": true,
+      "fator_pontuacao": null
     }
   ],
   "grupos": [
@@ -832,6 +844,34 @@
         "17:30",
         "22:00"
       ]
-    }
+    },
+    "taxas_entrega": [
+      {
+        "ate_km": 1,
+        "valor": 5.0,
+        "tempo": 18
+      },
+      {
+        "ate_km": 3,
+        "valor": 10.0,
+        "tempo": 20
+      },
+      {
+        "ate_km": 5,
+        "valor": 15.0,
+        "tempo": 25
+      },
+      {
+        "ate_km": 10,
+        "valor": 25.0,
+        "tempo": 25
+      },
+      {
+        "ate_km": 15,
+        "valor": 25.0,
+        "tempo": 40
+      }
+    ],
+    "calculo_taxa": "distancia"
   }
 }

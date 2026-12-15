@@ -209,8 +209,9 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
         + nav("mesas", "🍽️ Mesas / Comandas")
         + nav("relatorios", "📊 Dashboard")
         + '<div class="grupo">CADASTROS</div>'
-        + nav("produtos", "🍕 Produtos")
-        + nav("cardapio", "🏷️ Categorias e Preços")
+        + nav("produtos", "🍕 Cadastro de Produtos")
+        + nav("categorias", "🏷️ Categoria de Produtos")
+        + nav("galeria", "🖼️ Galeria de Imagens")
         + '<div class="grupo">DELIVERY</div>'
         + nav("config", "⚙️ Configuração Geral")
         + nav("horarios", "🕐 Horários de Funcionamento")
@@ -312,6 +313,74 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
         <p>WhatsApp da loja: {html.escape(m['loja'].get('whatsapp',''))}</p>
         <p>Cupons ativos: {html.escape(cupons)}</p>
         <p>Link da loja para o cliente: <a href="/">abrir cardápio</a></p></div>"""
+    elif secao == "categorias":
+        linhas_c = "".join(
+            f"""<tr><td>✏️</td><td><b>{html.escape(c['nome'])}</b></td>
+            <td>{'Sim' if c.get('ativo', True) else 'Não'}</td><td>-</td>
+            <td><details><summary>Editar</summary>
+            <form method="post" action="/admin/categoria">
+            <input type="hidden" name="id" value="{c['id']}">
+            <label><input type="checkbox" name="ativo" {'checked' if c.get('ativo', True) else ''}> Ativo</label>
+            <label>Nome</label><input name="nome" maxlength="250" value="{html.escape(c['nome'])}">
+            <label>Fator de Pontuação</label><select name="fator"><option>- Nenhum -</option></select>
+            <button>Salvar</button></form>
+            <form method="post" action="/admin/categoria-excluir" onsubmit="return confirm('Excluir categoria?')">
+            <input type="hidden" name="id" value="{c['id']}"><button>Excluir</button></form>
+            </details></td></tr>""" for c in m["categorias"])
+        corpo = f"""<h2>Categoria de Produtos</h2>
+        <div class="card"><details><summary><b>➕ Novo</b></summary>
+        <form method="post" action="/admin/categoria">
+        <label><input type="checkbox" name="ativo" checked> Ativo</label>
+        <label>Nome</label><input name="nome" maxlength="250" required>
+        <label>Fator de Pontuação</label><select name="fator"><option>- Nenhum -</option></select>
+        <button>Salvar</button></form></details></div>
+        <div class="card"><input placeholder="🔍 Filtrar por nome" oninput="document.querySelectorAll('#tab-cat tr[data-n]').forEach(tr=>tr.style.display=tr.dataset.n.includes(this.value.toLowerCase())?'':'none')">
+        <table id="tab-cat"><tr><th></th><th>Categoria</th><th>Ativo</th><th>Fator de Pontuação</th><th></th></tr>
+        {linhas_c}</table><p>{len(m['categorias'])} Total</p></div>"""
+    elif secao == "galeria":
+        import os
+        arquivos = sorted(os.listdir("static/img")) if os.path.isdir("static/img") else []
+        linhas_g = "".join(
+            f"""<tr><td><img src="/static/img/{a}" style="width:70px;height:52px;object-fit:cover;border-radius:6px"></td>
+            <td>{html.escape(a)}</td>
+            <td><form method="post" action="/admin/imagem-excluir" onsubmit="return confirm('Excluir imagem do banco?')">
+            <input type="hidden" name="arquivo" value="{a}"><button>Excluir</button></form></td></tr>"""
+            for a in arquivos)
+        corpo = f"""<h2>Galeria de Imagens</h2>
+        <div class="card"><h3>➕ Novo — Adicionar imagens ao banco</h3>
+        <form method="post" action="/admin/imagem-upload" enctype="multipart/form-data">
+        <label>Nome do produto</label><input name="nome" maxlength="250" placeholder="Ex.: Pizza Calabresa">
+        <label>Imagem</label><input type="file" name="imagem" accept="image/*" required>
+        <button>Salvar imagem</button></form></div>
+        <div class="card"><table><tr><th>Miniatura</th><th>Nome</th><th></th></tr>
+        {linhas_g or '<tr><td colspan="3">Nenhuma imagem.</td></tr>'}</table>
+        <p>{len(arquivos)} Total</p></div>"""
+    elif secao == "taxas":
+        taxas = m.get("config", {}).get("taxas_entrega", [])
+        cards = ""
+        for idx, t in enumerate(taxas):
+            cards += f"""<div class="card"><b>DISTÂNCIA: ATÉ {t['ate_km']} KM - TAXA DE {brl(t['valor'])} - TEMPO: {t['tempo']} MINUTOS</b>
+            <form method="post" action="/admin/taxa">
+            <input type="hidden" name="idx" value="{idx}">
+            <label>Ação</label><select name="acao"><option>Entregar</option><option>Não Entregar</option></select>
+            <label>Responsável pela entrega</label><select name="responsavel"><option>Própria</option><option>Externa</option></select>
+            <label>Tipo de taxa</label><select name="tipo"><option>Distância</option><option>Bairro</option><option>Cidade</option></select>
+            <label>Distância (KM) até</label><input name="ate_km" type="number" step="0.5" value="{t['ate_km']}">
+            <label>Valor da Taxa (R$)</label><input name="valor" value="{t['valor']}">
+            <label>Tempo de entrega (minutos)</label><input name="tempo" type="number" value="{t['tempo']}">
+            <button>Salvar taxa</button></form>
+            <form method="post" action="/admin/taxa-excluir" onsubmit="return confirm('Remover esta taxa?')">
+            <input type="hidden" name="idx" value="{idx}"><button>Remover</button></form></div>"""
+        corpo = f"""<h2>Taxas de Entrega</h2><div class="card">
+        <p><b>Cálculo da distância:</b> com base na localização do cliente</p>
+        <p><b>Taxa padrão:</b> fora das faixas cadastradas, não entregar</p></div>
+        {cards}
+        <div class="card"><h3>➕ Nova Taxa</h3>
+        <form method="post" action="/admin/taxa">
+        <label>Distância (KM) até</label><input name="ate_km" type="number" step="0.5" required>
+        <label>Valor da Taxa (R$)</label><input name="valor" required>
+        <label>Tempo de entrega (minutos)</label><input name="tempo" type="number" value="30">
+        <button>Salvar nova taxa</button></form></div>"""
     elif secao == "inicio":
         corpo = f"""<h2>Página Inicial</h2><div class="card">
         <p>Hoje: <b>{hoje[0]} pedido(s)</b> · <b>{brl(hoje[1])}</b> · Loja <b>{'aberta' if loja_aberta_agora(m) else 'fechada'}</b></p>
@@ -332,8 +401,19 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
             <label>Descrição</label><input name="descricao" value="{html.escape(i.get('descricao',''))}">
             <label>Preço</label><input name="preco" value="{i['preco']}">
             <label>Categoria</label><select name="categoria">{''.join(f'<option value="{c["id"]}" {"selected" if c["id"]==i["categoria"] else ""}>{html.escape(c["nome"])}</option>' for c in m['categorias'])}</select>
+            <label>Cód PDV (opcional)</label><input name="cod_pdv" value="{html.escape(i.get('cod_pdv',''))}">
+            <label>Disponibilidade venda</label><select name="disp_venda">
+            <option>Todos</option><option>Cardápio Digital</option><option>Compras no estabelecimento</option></select>
+            <label>Imagem do produto (banco de imagens)</label>
+            <select name="imagem"><option value="">Sem imagem</option>
+            {''.join(f'<option value="/static/img/{a}" {"selected" if i.get("imagem")=="/static/img/"+a else ""}>{a}</option>' for a in sorted(__import__("os").listdir("static/img")) if __import__("os").path.isdir("static/img"))}
+            </select>
+            {f'<img src="{i["imagem"]}" style="width:140px;border-radius:8px">' if i.get("imagem") else ""}
             <label><input type="checkbox" name="disponivel" {'checked' if i['disponivel'] else ''}> Ativo no cardápio</label>
+            <label><input type="checkbox" name="entrega_gratis" {'checked' if i.get('entrega_gratis') else ''}> Produto gera entrega grátis</label>
             <button>Salvar produto</button></form>
+            <form method="post" action="/admin/produto-duplicar">
+            <input type="hidden" name="id" value="{i['id']}"><button>Duplicar produto</button></form>
             <form method="post" action="/admin/produto-excluir" onsubmit="return confirm('Excluir este produto?')">
             <input type="hidden" name="id" value="{i['id']}"><button>Excluir</button></form>
             </details></td></tr>"""
@@ -351,9 +431,9 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
         {linhas_p}</table></div>"""
         # marca linhas para busca
         corpo = corpo.replace("<tr><td>", '<tr data-nome=""><td>', 0)
-    elif secao in ("horarios", "pagamentos", "promocoes", "taxas", "pausas"):
+    elif secao in ("horarios", "pagamentos", "promocoes", "pausas"):
         titulos = {"horarios": "Horários de Funcionamento", "pagamentos": "Formas de Pagamento",
-                   "promocoes": "Promoções / Cupons", "taxas": "Taxas de Entrega", "pausas": "Pausas Programadas"}
+                   "promocoes": "Promoções / Cupons", "pausas": "Pausas Programadas"}
         if secao == "pagamentos":
             corpo = """<h2>Formas de Pagamento</h2><div class="card">
             <p>✅ Pix (manual, comprovante no WhatsApp)</p><p>✅ Cartão na entrega</p><p>✅ Dinheiro na entrega</p>
@@ -474,6 +554,21 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urllib.parse.urlparse(self.path).path
         raw = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        if path == "/admin/imagem-upload":
+            import os, re
+            os.makedirs("static/img", exist_ok=True)
+            nome_arq = re.search(rb'filename="([^"]+)"', raw)
+            if nome_arq:
+                arquivo = os.path.basename(nome_arq.group(1).decode(errors="ignore"))
+                inicio = raw.find(b"\r\n\r\n", raw.find(b'filename='))
+                fim = raw.rfind(b"\r\n--")
+                if inicio > 0 and fim > inicio:
+                    with open(os.path.join("static/img", arquivo), "wb") as f:
+                        f.write(raw[inicio + 4:fim])
+            self.send_response(303)
+            self.send_header("Location", "/admin?senha=" + ADMIN_PASSWORD + "&secao=galeria")
+            self.end_headers()
+            return
         if path == "/api/pedidos":
             try:
                 p = json.loads(raw)
@@ -489,8 +584,20 @@ class H(BaseHTTPRequestHandler):
             if pct:
                 desconto = round(subtotal * pct / 100, 2)
             total = subtotal - desconto
+            taxa_entrega = 0
             if p.get("tipo") == "entrega":
-                total += TAXA
+                dist = p.get("distancia_km")
+                faixas = m.get("config", {}).get("taxas_entrega", [])
+                if dist is not None and faixas:
+                    for faixa in sorted(faixas, key=lambda t: t["ate_km"]):
+                        if float(dist) <= faixa["ate_km"]:
+                            taxa_entrega = faixa["valor"]
+                            break
+                    else:
+                        taxa_entrega = faixas[-1]["valor"]
+                else:
+                    taxa_entrega = TAXA
+                total += taxa_entrega
             pontos = int(total)
             con = db()
             cur = con.execute(
@@ -507,18 +614,68 @@ class H(BaseHTTPRequestHandler):
             wa = f"https://wa.me/{WHATSAPP}?text=" + urllib.parse.quote("\n".join(linhas))
             return self.send_json({"id": pid, "total": total, "desconto": desconto, "pontos": pontos, "whatsapp": wa})
         form = urllib.parse.parse_qs(raw.decode())
-        if path in ("/admin/status", "/admin/disponibilidade", "/admin/preco", "/admin/loja", "/admin/horarios", "/admin/produto", "/admin/produto-excluir"):
+        if path in ("/admin/status", "/admin/disponibilidade", "/admin/preco", "/admin/loja", "/admin/horarios", "/admin/produto", "/admin/produto-excluir", "/admin/produto-duplicar", "/admin/categoria", "/admin/categoria-excluir", "/admin/taxa", "/admin/taxa-excluir", "/admin/imagem-excluir"):
             # Formulários do painel: exige senha na URL de origem via referer simples;
             # em produção, trocar por sessão/login (ver PLANO.md).
             if path == "/admin/status":
                 con = db()
                 con.execute("UPDATE pedidos SET status=? WHERE id=?",
                             (form["status"][0], form["id"][0])); con.commit()
+            elif path == "/admin/categoria":
+                m = menu(); cid = form.get("id", [""])[0]
+                if cid:
+                    for c in m["categorias"]:
+                        if c["id"] == cid:
+                            c["nome"] = form["nome"][0]; c["ativo"] = bool(form.get("ativo"))
+                else:
+                    nome = form["nome"][0]
+                    m["categorias"].append({"id": nome.lower().replace(" ", "-"),
+                                            "nome": nome, "ativo": bool(form.get("ativo"))})
+                save_menu(m)
+            elif path == "/admin/categoria-excluir":
+                m = menu()
+                m["categorias"] = [c for c in m["categorias"] if c["id"] != form["id"][0]]
+                save_menu(m)
+            elif path == "/admin/taxa":
+                m = menu(); taxas = m.setdefault("config", {}).setdefault("taxas_entrega", [])
+                nova = {"ate_km": float(form["ate_km"][0]), "valor": float(form["valor"][0].replace(",", ".")),
+                        "tempo": int(form.get("tempo", ["30"])[0])}
+                idx = form.get("idx", [""])[0]
+                if idx != "" and int(idx) < len(taxas):
+                    taxas[int(idx)] = nova
+                else:
+                    taxas.append(nova)
+                taxas.sort(key=lambda t: t["ate_km"])
+                save_menu(m)
+            elif path == "/admin/taxa-excluir":
+                m = menu(); taxas = m.get("config", {}).get("taxas_entrega", [])
+                idx = int(form["idx"][0])
+                if idx < len(taxas):
+                    taxas.pop(idx)
+                save_menu(m)
+            elif path == "/admin/imagem-excluir":
+                import os
+                alvo = os.path.join("static/img", os.path.basename(form["arquivo"][0]))
+                if os.path.isfile(alvo):
+                    os.remove(alvo)
+            elif path == "/admin/produto-duplicar":
+                import copy, time
+                m = menu()
+                for i in list(m["itens"]):
+                    if i["id"] == form["id"][0]:
+                        copia = copy.deepcopy(i)
+                        copia["id"] = i["id"] + "-copia-" + str(int(time.time()))
+                        copia["nome"] = i["nome"] + " (cópia)"
+                        m["itens"].append(copia)
+                save_menu(m)
             elif path == "/admin/produto":
                 m = menu(); pid = form.get("id", [""])[0]
                 dados = {"nome": form["nome"][0], "descricao": form.get("descricao", [""])[0],
                          "preco": float(form["preco"][0].replace(",", ".")),
                          "categoria": form["categoria"][0],
+                         "imagem": form.get("imagem", [""])[0],
+                         "cod_pdv": form.get("cod_pdv", [""])[0],
+                         "entrega_gratis": bool(form.get("entrega_gratis")),
                          "disponivel": bool(form.get("disponivel"))}
                 if pid:
                     for i in m["itens"]:
@@ -526,7 +683,7 @@ class H(BaseHTTPRequestHandler):
                             i.update(dados)
                 else:
                     dados["id"] = "item-" + str(int(__import__("time").time()))
-                    dados["imagem"] = ""
+                    dados.setdefault("imagem", "")
                     dados["grupos"] = []
                     m["itens"].append(dados)
                 save_menu(m)
