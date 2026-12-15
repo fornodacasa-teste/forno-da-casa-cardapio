@@ -722,7 +722,9 @@ class H(BaseHTTPRequestHandler):
                     if i["id"] == pid.group(1).decode().strip():
                         i["img"] = url_imagem_persistente(nome_arq)
                 save_menu(m)
-                persistir_imagem_e_menu(nome_arq, conteudo_img)
+                import threading
+                threading.Thread(target=persistir_imagem_e_menu,
+                                 args=(nome_arq, conteudo_img), daemon=True).start()
             self.send_response(303)
             self.send_header("Location", "/admin?senha=" + ADMIN_PASSWORD + "&secao=produtos")
             self.end_headers()
