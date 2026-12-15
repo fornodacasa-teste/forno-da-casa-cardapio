@@ -422,7 +422,7 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
                 <label>Descrição ou Ingredientes</label><textarea name="descricao" maxlength="500">{html.escape(i.get('descricao',''))}</textarea>
                 <label>Imagem do produto (banco de imagens)</label>
                 <select name="imagem"><option value="">Sem imagem</option>
-                {''.join(f'<option value="/static/img/{a}" {"selected" if i.get("imagem")=="/static/img/"+a else ""}>{a}</option>' for a in arquivos_img)}</select>
+                {''.join(f'<option value="/static/img/{a}" {"selected" if i.get("img")=="/static/img/"+a else ""}>{a}</option>' for a in arquivos_img)}</select>
                 <label>Ou enviar imagem direto do computador</label>
                 <input type="file" name="imagem_arquivo" accept="image/*">
                 <label><input type="checkbox" name="disponivel" {'checked' if i['disponivel'] else ''}> Ativo</label>
@@ -438,7 +438,7 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
                 <form method="post" action="/admin/produto-imagem" enctype="multipart/form-data" class="bd-thumb">
                 <input type="hidden" name="id" value="{i['id']}">
                 <label style="cursor:pointer">
-                {f'<img src="{i["imagem"]}">' if i.get("imagem") else '<span class="bd-semfoto">sem foto</span>'}
+                {f'<img src="{i["img"]}">' if i.get("img") else '<span class="bd-semfoto">sem foto</span>'}
                 <small>Alterar</small>
                 <input type="file" name="imagem_arquivo" accept="image/*" style="display:none" onchange="this.form.submit()">
                 </label></form>
@@ -655,7 +655,7 @@ class H(BaseHTTPRequestHandler):
                 m = menu()
                 for i in m["itens"]:
                     if i["id"] == pid.group(1).decode().strip():
-                        i["imagem"] = "/static/img/" + nome_arq
+                        i["img"] = "/static/img/" + nome_arq
                 save_menu(m)
             self.send_response(303)
             self.send_header("Location", "/admin?senha=" + ADMIN_PASSWORD + "&secao=produtos")
@@ -679,7 +679,7 @@ class H(BaseHTTPRequestHandler):
                     nome_arq = os.path.basename(arquivo.group(1).decode(errors="ignore"))
                     with open(os.path.join("static/img", nome_arq), "wb") as f:
                         f.write(conteudo)
-                    form["imagem"] = ["/static/img/" + nome_arq]
+                    form["img"] = ["/static/img/" + nome_arq]
                 elif campo != "imagem_arquivo":
                     form[campo] = [conteudo.decode(errors="ignore")]
             # reaproveita o salvamento abaixo injetando o form
@@ -789,19 +789,19 @@ class H(BaseHTTPRequestHandler):
                 dados = {"nome": form["nome"][0], "descricao": form.get("descricao", [""])[0],
                          "preco": float(form["preco"][0].replace(",", ".")),
                          "categoria": form["categoria"][0],
-                         "imagem": form.get("imagem", [""])[0],
+                         "img": form.get("img", form.get("imagem", [""]))[0],
                          "cod_pdv": form.get("cod_pdv", [""])[0],
                          "entrega_gratis": bool(form.get("entrega_gratis")),
                          "disponivel": bool(form.get("disponivel"))}
                 if pid:
                     for i in m["itens"]:
                         if i["id"] == pid:
-                            if not dados.get("imagem"):
-                                dados["imagem"] = i.get("imagem", "")
+                            if not dados.get("img"):
+                                dados["img"] = i.get("img", "")
                             i.update(dados)
                 else:
                     dados["id"] = "item-" + str(int(__import__("time").time()))
-                    dados.setdefault("imagem", "")
+                    dados.setdefault("img", "")
                     dados["grupos"] = []
                     m["itens"].append(dados)
                 save_menu(m)
