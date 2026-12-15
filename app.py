@@ -455,7 +455,7 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
         corpo = f"""<style>
         .bd-topo{{display:flex;gap:8px;flex-wrap:wrap;align-items:center}}
         .bd-topo h2{{flex:1;margin:0}}
-        .bd-btn{{background:#fff;border:1px solid #ccc;border-radius:6px;padding:8px 14px;cursor:pointer}}
+        .bd-btn{{color:#333;background:#fff;border:1px solid #ccc;border-radius:6px;padding:8px 14px;cursor:pointer}}
         .bd-novo{{background:#28a745;color:#fff;border:0;border-radius:6px;padding:8px 18px;cursor:pointer}}
         .bd-fechar{{background:#dc3545;color:#fff;border:0;border-radius:6px;padding:8px 18px}}
         .bd-abas{{margin:14px 0 0}} .bd-abas span{{padding:8px 16px;background:#fff;border:1px solid #ddd}}
@@ -474,7 +474,7 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
         .bd-semfoto{{display:block;width:84px;height:60px;background:#eee;border-radius:6px;line-height:60px;color:#888}}
         .bd-thumb small{{color:#007bff}}
         .bd-valor input{{width:90px;padding:7px;border:1px solid #ccc;border-radius:6px}}
-        .bd-desconto{{background:#fff;border:1px solid #28a745;color:#28a745;border-radius:6px;padding:8px 12px;cursor:pointer}}
+        .bd-desconto{{color:#28a745;background:#fff;border:1px solid #28a745;color:#28a745;border-radius:6px;padding:8px 12px;cursor:pointer}}
         .bd-edit summary{{cursor:pointer;list-style:none}} .bd-edit form{{background:#f8f9fa;padding:12px;border-radius:8px;margin-top:8px}}
         .bd-salvar{{background:#28a745;color:#fff;border:0;border-radius:6px;padding:9px 20px}}
         .bd-grupo{{background:#f8f9fa;border-radius:8px;padding:10px;margin:8px 0}}
