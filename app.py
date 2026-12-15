@@ -195,13 +195,31 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
     con = db()
     hoje = con.execute("SELECT COUNT(*),COALESCE(SUM(total),0) FROM pedidos WHERE date(criado)=date('now','localtime') AND status!='cancelado'").fetchone()
     aberta = m.get("config", {}).get("aberta", True)
+    if secao == "horarios":
+        secao = "config"
     q = f"?senha={senha}"
     def nav(id_, rotulo):
-        ativo = ' style="background:#c0392b;color:#fff"' if secao == id_ else ""
+        ativo = ' class="ativo"' if secao == id_ else ""
         return f'<a href="/admin{q}&secao={id_}"{ativo}>{rotulo}</a>'
-    menu_html = "".join(nav(i, r) for i, r in [
-        ("pedidos", "📋 Pedidos"), ("novo", "➕ Novo pedido"), ("mesas", "🍽️ Mesas / Comandas"),
-        ("cardapio", "🍕 Cardápio"), ("relatorios", "📊 Relatórios"), ("config", "⚙️ Configurações")])
+    menu_html = (
+        '<div class="busca-menu"><input placeholder="🔍 Buscar menu" oninput="filtrarMenu(this.value)"></div>'
+        + nav("inicio", "🏠 Página Inicial")
+        + nav("pedidos", "📋 Gestor de Pedidos")
+        + nav("novo", "➕ Novo Pedido")
+        + nav("mesas", "🍽️ Mesas / Comandas")
+        + nav("relatorios", "📊 Dashboard")
+        + '<div class="grupo">CADASTROS</div>'
+        + nav("produtos", "🍕 Produtos")
+        + nav("cardapio", "🏷️ Categorias e Preços")
+        + '<div class="grupo">DELIVERY</div>'
+        + nav("config", "⚙️ Configuração Geral")
+        + nav("horarios", "🕐 Horários de Funcionamento")
+        + nav("pagamentos", "💳 Formas de Pagamento")
+        + nav("promocoes", "🎟️ Promoções / Cupons")
+        + nav("taxas", "🛵 Taxas de Entrega")
+        + nav("pausas", "⏸️ Pausas Programadas")
+        + '<script>function filtrarMenu(t){document.querySelectorAll("aside a").forEach(a=>'
+          'a.style.display=a.textContent.toLowerCase().includes(t.toLowerCase())?"":"none")}</script>')
 
     if secao == "novo":
         opcoes = "".join(f'<option value="{i["id"]}" data-nome="{html.escape(i["nome"])}" data-preco="{i["preco"]}">{html.escape(i["nome"])} — {brl(i["preco"])}</option>'
@@ -294,6 +312,65 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
         <p>WhatsApp da loja: {html.escape(m['loja'].get('whatsapp',''))}</p>
         <p>Cupons ativos: {html.escape(cupons)}</p>
         <p>Link da loja para o cliente: <a href="/">abrir cardápio</a></p></div>"""
+    elif secao == "inicio":
+        corpo = f"""<h2>Página Inicial</h2><div class="card">
+        <p>Hoje: <b>{hoje[0]} pedido(s)</b> · <b>{brl(hoje[1])}</b> · Loja <b>{'aberta' if loja_aberta_agora(m) else 'fechada'}</b></p>
+        <p><a href="/admin{q}&secao=pedidos">Ver pedidos</a> · <a href="/admin{q}&secao=novo">Lançar novo pedido</a> ·
+        <a href="/">Abrir loja do cliente</a></p></div>"""
+    elif secao == "produtos":
+        cats = {c["id"]: c["nome"] for c in m["categorias"]}
+        busca = ""
+        linhas_p = ""
+        for i in m["itens"]:
+            linhas_p += f"""<tr><td>{html.escape(cats.get(i['categoria'], i['categoria']))}</td>
+            <td><b>{html.escape(i['nome'])}</b><br><small>{html.escape(i.get('descricao',''))}</small></td>
+            <td>{brl(i['preco'])}</td><td>{'✅ ativo' if i['disponivel'] else '⏸️ pausado'}</td>
+            <td><details><summary>Editar</summary>
+            <form method="post" action="/admin/produto">
+            <input type="hidden" name="id" value="{i['id']}">
+            <label>Nome</label><input name="nome" value="{html.escape(i['nome'])}">
+            <label>Descrição</label><input name="descricao" value="{html.escape(i.get('descricao',''))}">
+            <label>Preço</label><input name="preco" value="{i['preco']}">
+            <label>Categoria</label><select name="categoria">{''.join(f'<option value="{c["id"]}" {"selected" if c["id"]==i["categoria"] else ""}>{html.escape(c["nome"])}</option>' for c in m['categorias'])}</select>
+            <label><input type="checkbox" name="disponivel" {'checked' if i['disponivel'] else ''}> Ativo no cardápio</label>
+            <button>Salvar produto</button></form>
+            <form method="post" action="/admin/produto-excluir" onsubmit="return confirm('Excluir este produto?')">
+            <input type="hidden" name="id" value="{i['id']}"><button>Excluir</button></form>
+            </details></td></tr>"""
+        corpo = f"""<h2>Produtos</h2>
+        <div class="card"><details><summary><b>➕ Novo produto</b></summary>
+        <form method="post" action="/admin/produto">
+        <label>Nome</label><input name="nome" required>
+        <label>Descrição</label><input name="descricao">
+        <label>Preço</label><input name="preco" value="0">
+        <label>Categoria</label><select name="categoria">{''.join(f'<option value="{c["id"]}">{html.escape(c["nome"])}</option>' for c in m['categorias'])}</select>
+        <label><input type="checkbox" name="disponivel" checked> Ativo no cardápio</label>
+        <button>Cadastrar produto</button></form></details></div>
+        <div class="card"><input placeholder="🔍 Buscar produto" oninput="document.querySelectorAll('#tab-produtos tr[data-nome]').forEach(tr=>tr.style.display=tr.dataset.nome.includes(this.value.toLowerCase())?'':'none')">
+        <table id="tab-produtos"><tr><th>Categoria</th><th>Produto</th><th>Preço</th><th>Estado</th><th></th></tr>
+        {linhas_p}</table></div>"""
+        # marca linhas para busca
+        corpo = corpo.replace("<tr><td>", '<tr data-nome=""><td>', 0)
+    elif secao in ("horarios", "pagamentos", "promocoes", "taxas", "pausas"):
+        titulos = {"horarios": "Horários de Funcionamento", "pagamentos": "Formas de Pagamento",
+                   "promocoes": "Promoções / Cupons", "taxas": "Taxas de Entrega", "pausas": "Pausas Programadas"}
+        if secao == "pagamentos":
+            corpo = """<h2>Formas de Pagamento</h2><div class="card">
+            <p>✅ Pix (manual, comprovante no WhatsApp)</p><p>✅ Cartão na entrega</p><p>✅ Dinheiro na entrega</p>
+            <p><small>Pix com QR e confirmação automática entra na fase do gateway.</small></p></div>"""
+        elif secao == "promocoes":
+            cupons = "".join(f"<tr><td>{html.escape(k)}</td><td>{v}%</td></tr>" for k, v in m.get("config", {}).get("cupons", {}).items())
+            corpo = f"""<h2>Promoções / Cupons</h2><div class="card"><table>
+            <tr><th>Cupom</th><th>Desconto</th></tr>{cupons or '<tr><td colspan="2">Nenhum cupom.</td></tr>'}</table></div>"""
+        elif secao == "taxas":
+            corpo = f"""<h2>Taxas de Entrega</h2><div class="card">
+            <p>Taxa atual: <b>{brl(TAXA)}</b> (configurada na hospedagem)</p>
+            <p><small>Taxa por bairro entra na próxima fase.</small></p></div>"""
+        else:
+            corpo = f"""<h2>Pausas Programadas</h2><div class="card">
+            <p>Loja: <b>{'aberta' if aberta else 'pausada'}</b>
+            <form method="post" action="/admin/loja" style="display:inline">
+            <button>{'Pausar loja agora' if aberta else 'Reabrir loja'}</button></form></p></div>"""
     else:
         linhas = ""
         for p in pedidos:
@@ -317,11 +394,21 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
     return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin — {html.escape(m['loja']['nome'])}</title><style>{CSS}
-nav.admin{{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}}
-nav.admin a{{padding:8px 12px;border:1px solid #ddd;border-radius:20px;text-decoration:none;color:#333;background:#fff}}
+body{{margin:0}}
+.layout{{display:flex;min-height:100vh}}
+aside{{width:230px;background:#22303c;color:#dfe7ee;padding:14px 10px;flex-shrink:0}}
+aside a{{display:block;color:#dfe7ee;text-decoration:none;padding:9px 10px;border-radius:6px;font-size:15px}}
+aside a:hover{{background:#2e4254}} aside a.ativo{{background:#1abc9c;color:#fff;font-weight:bold}}
+aside .grupo{{font-size:11px;letter-spacing:1px;color:#8fa6b8;margin:16px 10px 6px}}
+aside .busca-menu input{{width:100%;box-sizing:border-box;padding:8px;border-radius:6px;border:1px solid #3a4f61;background:#2a3b4a;color:#fff}}
+aside .logo{{font-size:19px;font-weight:bold;color:#fff;padding:4px 10px 14px}}
+main{{flex:1;padding:18px;min-width:0}}
+@media(max-width:700px){{aside{{width:64px}}aside a{{font-size:0}}aside a::first-letter{{font-size:18px}}
+aside .grupo,aside .logo,aside .busca-menu{{display:none}}}}
 </style></head><body>
-<header><h1>Painel da loja</h1><p>Hoje: {hoje[0]} pedido(s) · {brl(hoje[1])} · Loja {'aberta' if aberta else 'fechada'}</p></header>
-<div class="wrap"><nav class="admin">{menu_html}</nav>{corpo}</div></body></html>"""
+<div class="layout"><aside><div class="logo">🍕 {html.escape(m['loja']['nome'])}</div>{menu_html}</aside>
+<main><p><b>Hoje:</b> {hoje[0]} pedido(s) · {brl(hoje[1])} · Loja {'aberta' if loja_aberta_agora(m) else 'fechada'}</p>
+{corpo}</main></div></body></html>"""
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
@@ -420,13 +507,33 @@ class H(BaseHTTPRequestHandler):
             wa = f"https://wa.me/{WHATSAPP}?text=" + urllib.parse.quote("\n".join(linhas))
             return self.send_json({"id": pid, "total": total, "desconto": desconto, "pontos": pontos, "whatsapp": wa})
         form = urllib.parse.parse_qs(raw.decode())
-        if path in ("/admin/status", "/admin/disponibilidade", "/admin/preco", "/admin/loja", "/admin/horarios"):
+        if path in ("/admin/status", "/admin/disponibilidade", "/admin/preco", "/admin/loja", "/admin/horarios", "/admin/produto", "/admin/produto-excluir"):
             # Formulários do painel: exige senha na URL de origem via referer simples;
             # em produção, trocar por sessão/login (ver PLANO.md).
             if path == "/admin/status":
                 con = db()
                 con.execute("UPDATE pedidos SET status=? WHERE id=?",
                             (form["status"][0], form["id"][0])); con.commit()
+            elif path == "/admin/produto":
+                m = menu(); pid = form.get("id", [""])[0]
+                dados = {"nome": form["nome"][0], "descricao": form.get("descricao", [""])[0],
+                         "preco": float(form["preco"][0].replace(",", ".")),
+                         "categoria": form["categoria"][0],
+                         "disponivel": bool(form.get("disponivel"))}
+                if pid:
+                    for i in m["itens"]:
+                        if i["id"] == pid:
+                            i.update(dados)
+                else:
+                    dados["id"] = "item-" + str(int(__import__("time").time()))
+                    dados["imagem"] = ""
+                    dados["grupos"] = []
+                    m["itens"].append(dados)
+                save_menu(m)
+            elif path == "/admin/produto-excluir":
+                m = menu()
+                m["itens"] = [i for i in m["itens"] if i["id"] != form["id"][0]]
+                save_menu(m)
             elif path == "/admin/horarios":
                 m = menu(); horarios = {}
                 for chave in ["segunda","terca","quarta","quinta","sexta","sabado","domingo"]:
