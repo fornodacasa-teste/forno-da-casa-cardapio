@@ -395,7 +395,7 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
             <td><b>{html.escape(i['nome'])}</b><br><small>{html.escape(i.get('descricao',''))}</small></td>
             <td>{brl(i['preco'])}</td><td>{'✅ ativo' if i['disponivel'] else '⏸️ pausado'}</td>
             <td><details><summary>Editar</summary>
-            <form method="post" action="/admin/produto">
+            <form method="post" action="/admin/produto" enctype="multipart/form-data">
             <input type="hidden" name="id" value="{i['id']}">
             <label>Nome</label><input name="nome" value="{html.escape(i['nome'])}">
             <label>Descrição</label><input name="descricao" value="{html.escape(i.get('descricao',''))}">
@@ -408,6 +408,8 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
             <select name="imagem"><option value="">Sem imagem</option>
             {''.join(f'<option value="/static/img/{a}" {"selected" if i.get("imagem")=="/static/img/"+a else ""}>{a}</option>' for a in sorted(__import__("os").listdir("static/img")) if __import__("os").path.isdir("static/img"))}
             </select>
+            <label>Ou enviar imagem direto do computador</label>
+            <input type="file" name="imagem_arquivo" accept="image/*">
             {f'<img src="{i["imagem"]}" style="width:140px;border-radius:8px">' if i.get("imagem") else ""}
             <label><input type="checkbox" name="disponivel" {'checked' if i['disponivel'] else ''}> Ativo no cardápio</label>
             <label><input type="checkbox" name="entrega_gratis" {'checked' if i.get('entrega_gratis') else ''}> Produto gera entrega grátis</label>
@@ -419,11 +421,13 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
             </details></td></tr>"""
         corpo = f"""<h2>Produtos</h2>
         <div class="card"><details><summary><b>➕ Novo produto</b></summary>
-        <form method="post" action="/admin/produto">
+        <form method="post" action="/admin/produto" enctype="multipart/form-data">
         <label>Nome</label><input name="nome" required>
         <label>Descrição</label><input name="descricao">
         <label>Preço</label><input name="preco" value="0">
         <label>Categoria</label><select name="categoria">{''.join(f'<option value="{c["id"]}">{html.escape(c["nome"])}</option>' for c in m['categorias'])}</select>
+        <label>Imagem do produto (enviar direto)</label>
+        <input type="file" name="imagem_arquivo" accept="image/*">
         <label><input type="checkbox" name="disponivel" checked> Ativo no cardápio</label>
         <button>Cadastrar produto</button></form></details></div>
         <div class="card"><input placeholder="🔍 Buscar produto" oninput="document.querySelectorAll('#tab-produtos tr[data-nome]').forEach(tr=>tr.style.display=tr.dataset.nome.includes(this.value.toLowerCase())?'':'none')">
@@ -569,6 +573,30 @@ class H(BaseHTTPRequestHandler):
             self.send_header("Location", "/admin?senha=" + ADMIN_PASSWORD + "&secao=galeria")
             self.end_headers()
             return
+        if path == "/admin/produto" and "multipart/form-data" in self.headers.get("Content-Type", ""):
+            import os, re
+            form = {}
+            for parte in raw.split(b"--" + self.headers["Content-Type"].split("boundary=")[-1].encode()):
+                nome_campo = re.search(rb'name="([^"]+)"', parte)
+                if not nome_campo:
+                    continue
+                campo = nome_campo.group(1).decode()
+                arquivo = re.search(rb'filename="([^"]*)"', parte)
+                inicio = parte.find(b"\r\n\r\n")
+                if inicio < 0:
+                    continue
+                conteudo = parte[inicio + 4:].rstrip(b"\r\n")
+                if arquivo and arquivo.group(1):
+                    os.makedirs("static/img", exist_ok=True)
+                    nome_arq = os.path.basename(arquivo.group(1).decode(errors="ignore"))
+                    with open(os.path.join("static/img", nome_arq), "wb") as f:
+                        f.write(conteudo)
+                    form["imagem"] = ["/static/img/" + nome_arq]
+                elif campo != "imagem_arquivo":
+                    form[campo] = [conteudo.decode(errors="ignore")]
+            # reaproveita o salvamento abaixo injetando o form
+            self._form_multipart = form
+            path = "/admin/produto-multipart"
         if path == "/api/pedidos":
             try:
                 p = json.loads(raw)
@@ -613,8 +641,8 @@ class H(BaseHTTPRequestHandler):
                        f"Pagamento: {p.get('pagamento')}", f"Total: {brl(total)}"]
             wa = f"https://wa.me/{WHATSAPP}?text=" + urllib.parse.quote("\n".join(linhas))
             return self.send_json({"id": pid, "total": total, "desconto": desconto, "pontos": pontos, "whatsapp": wa})
-        form = urllib.parse.parse_qs(raw.decode())
-        if path in ("/admin/status", "/admin/disponibilidade", "/admin/preco", "/admin/loja", "/admin/horarios", "/admin/produto", "/admin/produto-excluir", "/admin/produto-duplicar", "/admin/categoria", "/admin/categoria-excluir", "/admin/taxa", "/admin/taxa-excluir", "/admin/imagem-excluir"):
+        form = getattr(self, "_form_multipart", None) or urllib.parse.parse_qs(raw.decode(errors="ignore"))
+        if path in ("/admin/status", "/admin/disponibilidade", "/admin/preco", "/admin/loja", "/admin/horarios", "/admin/produto", "/admin/produto-multipart", "/admin/produto-excluir", "/admin/produto-duplicar", "/admin/categoria", "/admin/categoria-excluir", "/admin/taxa", "/admin/taxa-excluir", "/admin/imagem-excluir"):
             # Formulários do painel: exige senha na URL de origem via referer simples;
             # em produção, trocar por sessão/login (ver PLANO.md).
             if path == "/admin/status":
@@ -668,7 +696,7 @@ class H(BaseHTTPRequestHandler):
                         copia["nome"] = i["nome"] + " (cópia)"
                         m["itens"].append(copia)
                 save_menu(m)
-            elif path == "/admin/produto":
+            elif path in ("/admin/produto", "/admin/produto-multipart"):
                 m = menu(); pid = form.get("id", [""])[0]
                 dados = {"nome": form["nome"][0], "descricao": form.get("descricao", [""])[0],
                          "preco": float(form["preco"][0].replace(",", ".")),
@@ -680,6 +708,8 @@ class H(BaseHTTPRequestHandler):
                 if pid:
                     for i in m["itens"]:
                         if i["id"] == pid:
+                            if not dados.get("imagem"):
+                                dados["imagem"] = i.get("imagem", "")
                             i.update(dados)
                 else:
                     dados["id"] = "item-" + str(int(__import__("time").time()))
