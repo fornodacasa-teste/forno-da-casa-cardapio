@@ -391,7 +391,15 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
         busca = ""
         linhas_p = ""
         for i in m["itens"]:
-            linhas_p += f"""<tr><td>{html.escape(cats.get(i['categoria'], i['categoria']))}</td>
+            linhas_p += f"""<tr><td>
+            <form method="post" action="/admin/produto-imagem" enctype="multipart/form-data" title="Clique na imagem para trocar">
+            <input type="hidden" name="id" value="{i['id']}">
+            <label style="cursor:pointer;display:block">
+            {f'<img src="{i["imagem"]}" style="width:84px;height:64px;object-fit:cover;border-radius:8px">' if i.get("imagem") else '<span style="display:block;width:84px;height:64px;background:#eee;border-radius:8px;text-align:center;line-height:64px">sem foto</span>'}
+            <small style="color:#c0392b">Alterar</small>
+            <input type="file" name="imagem_arquivo" accept="image/*" style="display:none" onchange="this.form.submit()">
+            </label></form></td>
+            <td>{html.escape(cats.get(i['categoria'], i['categoria']))}</td>
             <td><b>{html.escape(i['nome'])}</b><br><small>{html.escape(i.get('descricao',''))}</small></td>
             <td>{brl(i['preco'])}</td><td>{'✅ ativo' if i['disponivel'] else '⏸️ pausado'}</td>
             <td><details><summary>Editar</summary>
@@ -431,7 +439,7 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
         <label><input type="checkbox" name="disponivel" checked> Ativo no cardápio</label>
         <button>Cadastrar produto</button></form></details></div>
         <div class="card"><input placeholder="🔍 Buscar produto" oninput="document.querySelectorAll('#tab-produtos tr[data-nome]').forEach(tr=>tr.style.display=tr.dataset.nome.includes(this.value.toLowerCase())?'':'none')">
-        <table id="tab-produtos"><tr><th>Categoria</th><th>Produto</th><th>Preço</th><th>Estado</th><th></th></tr>
+        <table id="tab-produtos"><tr><th>Imagem</th><th>Categoria</th><th>Produto</th><th>Preço</th><th>Estado</th><th></th></tr>
         {linhas_p}</table></div>"""
         # marca linhas para busca
         corpo = corpo.replace("<tr><td>", '<tr data-nome=""><td>', 0)
@@ -571,6 +579,26 @@ class H(BaseHTTPRequestHandler):
                         f.write(raw[inicio + 4:fim])
             self.send_response(303)
             self.send_header("Location", "/admin?senha=" + ADMIN_PASSWORD + "&secao=galeria")
+            self.end_headers()
+            return
+        if path == "/admin/produto-imagem" and "multipart/form-data" in self.headers.get("Content-Type", ""):
+            import os, re
+            pid = re.search(rb'name="id"\r\n\r\n([^\r]+)', raw)
+            nome_arq_m = re.search(rb'filename="([^"]+)"', raw)
+            if pid and nome_arq_m:
+                os.makedirs("static/img", exist_ok=True)
+                nome_arq = os.path.basename(nome_arq_m.group(1).decode(errors="ignore"))
+                inicio = raw.find(b"\r\n\r\n", raw.find(b'filename='))
+                fim = raw.rfind(b"\r\n--")
+                with open(os.path.join("static/img", nome_arq), "wb") as f:
+                    f.write(raw[inicio + 4:fim])
+                m = menu()
+                for i in m["itens"]:
+                    if i["id"] == pid.group(1).decode().strip():
+                        i["imagem"] = "/static/img/" + nome_arq
+                save_menu(m)
+            self.send_response(303)
+            self.send_header("Location", "/admin?senha=" + ADMIN_PASSWORD + "&secao=produtos")
             self.end_headers()
             return
         if path == "/admin/produto" and "multipart/form-data" in self.headers.get("Content-Type", ""):
