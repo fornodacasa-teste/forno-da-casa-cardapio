@@ -3,7 +3,7 @@
     "nome": "Forno da Casa",
     "slogan": "Sabor fit e tradição de forno — faça seu pedido online",
     "endereco": "Rua Desembargador Tristão de Alencar - Aldeota, Fortaleza",
-    "horario": "Qui a seg, 17h30 às 22h (fechado ter e qua)",
+    "horario": "Sex e seg 18h às 22h · Sáb e dom 17h30 às 22h",
     "whatsapp": "5585996702596"
   },
   "categorias": [
@@ -811,6 +811,27 @@
     "cupons": {
       "BEMVINDO10": 10
     },
-    "pontos_por_real": 1
+    "pontos_por_real": 1,
+    "horarios": {
+      "segunda": [
+        "18:00",
+        "22:00"
+      ],
+      "terca": null,
+      "quarta": null,
+      "quinta": null,
+      "sexta": [
+        "18:00",
+        "22:00"
+      ],
+      "sabado": [
+        "17:30",
+        "22:00"
+      ],
+      "domingo": [
+        "17:30",
+        "22:00"
+      ]
+    }
   }
 }

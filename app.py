@@ -146,9 +146,25 @@ async function finalizar(ev){
 init();
 """
 
+def loja_aberta_agora(m):
+    import datetime
+    cfg = m.get("config", {})
+    if not cfg.get("aberta", True):
+        return False
+    horarios = cfg.get("horarios")
+    if not horarios:
+        return True
+    agora = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-3)))
+    dias = ["segunda","terca","quarta","quinta","sexta","sabado","domingo"]
+    faixa = horarios.get(dias[agora.weekday()])
+    if not faixa:
+        return False
+    atual = agora.strftime("%H:%M")
+    return faixa[0] <= atual <= faixa[1]
+
 def pagina_loja(m):
     loja = m["loja"]
-    status = "🟢 Loja aberta" if m.get("config", {}).get("aberta", True) else "🔴 Loja fechada no momento — você pode montar o pedido e agendar"
+    status = "🟢 Loja aberta" if loja_aberta_agora(m) else "🔴 Loja fechada no momento — você pode montar o pedido e agendar"
     return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(loja['nome'])} — Cardápio</title><style>{CSS}</style></head><body>
@@ -256,7 +272,22 @@ def pagina_admin(pedidos, m, secao="pedidos", senha=""):
         <table><tr><th>Tipo</th><th>Pedidos</th><th>Total</th></tr>{linhas}</table></div>"""
     elif secao == "config":
         cupons = ", ".join(f"{k} ({v}%)" for k, v in m.get("config", {}).get("cupons", {}).items()) or "nenhum"
-        corpo = f"""<h2>Configurações</h2><div class="card">
+        dias_rotulo = [("segunda","Segunda-feira"),("terca","Terça-feira"),("quarta","Quarta-feira"),
+                       ("quinta","Quinta-feira"),("sexta","Sexta-feira"),("sabado","Sábado"),("domingo","Domingo")]
+        horarios = m.get("config", {}).get("horarios", {})
+        linhas_h = ""
+        for chave, rotulo in dias_rotulo:
+            faixa = horarios.get(chave)
+            linhas_h += f"""<tr><td><label><input type="checkbox" name="abre_{chave}" {'checked' if faixa else ''}> {rotulo}</label></td>
+            <td><input type="time" name="inicio_{chave}" value="{faixa[0] if faixa else '17:30'}"></td>
+            <td><input type="time" name="fim_{chave}" value="{faixa[1] if faixa else '22:00'}"></td></tr>"""
+        corpo = f"""<h2>Horários de funcionamento</h2><div class="card">
+        <p>Quando o sistema poderá vender seus produtos?</p>
+        <form method="post" action="/admin/horarios">
+        <table><tr><th>Dia</th><th>Abre</th><th>Fecha</th></tr>{linhas_h}</table>
+        <button>Salvar horários</button></form>
+        <p>Agora a loja está <b>{'aberta' if loja_aberta_agora(m) else 'fechada'}</b> pelo horário configurado.</p></div>
+        <h2>Configurações</h2><div class="card">
         <p>Loja: <b>{'aberta' if aberta else 'fechada'}</b>
         <form method="post" action="/admin/loja" style="display:inline"><button>{'Fechar loja' if aberta else 'Abrir loja'}</button></form></p>
         <p>Horário: {html.escape(m['loja'].get('horario',''))}</p>
@@ -389,13 +420,24 @@ class H(BaseHTTPRequestHandler):
             wa = f"https://wa.me/{WHATSAPP}?text=" + urllib.parse.quote("\n".join(linhas))
             return self.send_json({"id": pid, "total": total, "desconto": desconto, "pontos": pontos, "whatsapp": wa})
         form = urllib.parse.parse_qs(raw.decode())
-        if path in ("/admin/status", "/admin/disponibilidade", "/admin/preco", "/admin/loja"):
+        if path in ("/admin/status", "/admin/disponibilidade", "/admin/preco", "/admin/loja", "/admin/horarios"):
             # Formulários do painel: exige senha na URL de origem via referer simples;
             # em produção, trocar por sessão/login (ver PLANO.md).
             if path == "/admin/status":
                 con = db()
                 con.execute("UPDATE pedidos SET status=? WHERE id=?",
                             (form["status"][0], form["id"][0])); con.commit()
+            elif path == "/admin/horarios":
+                m = menu(); horarios = {}
+                for chave in ["segunda","terca","quarta","quinta","sexta","sabado","domingo"]:
+                    if form.get(f"abre_{chave}"):
+                        horarios[chave] = [form[f"inicio_{chave}"][0], form[f"fim_{chave}"][0]]
+                    else:
+                        horarios[chave] = None
+                m.setdefault("config", {})["horarios"] = horarios
+                abertos = [f"{c} {h[0]}-{h[1]}" for c, h in horarios.items() if h]
+                m["loja"]["horario"] = " · ".join(abertos)
+                save_menu(m)
             elif path == "/admin/loja":
                 m = menu(); m.setdefault("config", {})["aberta"] = not m["config"].get("aberta", True); save_menu(m)
             elif path == "/admin/preco":
